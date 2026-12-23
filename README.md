@@ -677,6 +677,8 @@ Yöntem Kadıköy'le aynı. Dağıtım simülasyonunun 2.000 tekrarı süreyi k�
 - Tsunami bina kırılganlığını kaynaktaki tablolarla doğrulamak; bina konumlarını (OSM bina izleri) kullanmak; komşu ilçe kıyılarını İBB'nin ilçe tablolarıyla kalibre etmek
 - Yöntemi diğer ilçelere genişletmek (`src/ilce.py`'ye bir kayıt; `01` zaten tüm İstanbul'u kapsıyor)
 
+## Streamlit linki:http://127.0.0.1:8501/
+
 ## 📜 Lisans
 
 MIT — ayrıntılar için [LICENSE](LICENSE). Veriler kendi lisanslarına tabidir (İBB Açık Veri Lisansı, ODbL/OpenStreetMap).

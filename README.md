@@ -4,6 +4,8 @@
 
 > 🇬🇧 *A post-earthquake accessibility, capacity and dispatch model for Istanbul districts (Kadıköy and Zeytinburnu): real OSM road network, İBB earthquake-scenario damage estimates, official assembly areas and emergency facilities, per-street closure probabilities, Monte Carlo and event-based simulation, tsunami scenarios, a sourced parameter table with sensitivity analysis. See [English summary](#-english-summary).*
 
+**🖥️ Canlı panel:** [istanbul-deprem.streamlit.app](https://istanbul-deprem.streamlit.app/) (Zeytinburnu için: [`?ilce=zeytinburnu`](https://istanbul-deprem.streamlit.app/?ilce=zeytinburnu))
+
 **📦 GitHub:** [github.com/kantoglubora-design/Kadik-y_deprem_yardim_rotasi](https://github.com/kantoglubora-design/Kadik-y_deprem_yardim_rotasi)
 
 ```bash
@@ -238,7 +240,7 @@ Panelde ilçe sol menüden ya da adresle seçilir: `http://localhost:8501/?ilce=
 
 ## 🖥️ Karar destek paneli (dashboard)
 
-Teknik bilgisi olmayan kullanıcılar (afet koordinasyon merkezi, belediye, muhtarlık) için Streamlit arayüzü. Ağır hesaplar (Monte Carlo, dağıtım simülasyonu, doğrulama) önceden üretilmiş çıktılardan okunur, bu nedenle panel birkaç saniyede açılır.
+Teknik bilgisi olmayan kullanıcılar (afet koordinasyon merkezi, belediye, muhtarlık) için Streamlit arayüzü. **Çevrimiçi sürüm: [istanbul-deprem.streamlit.app](https://istanbul-deprem.streamlit.app/)** (birkaç gün ziyaret edilmezse uykuya geçer; "Wake up" ile ~30 sn'de açılır). Yerelde çalıştırmak için: Ağır hesaplar (Monte Carlo, dağıtım simülasyonu, doğrulama) önceden üretilmiş çıktılardan okunur, bu nedenle panel birkaç saniyede açılır.
 
 ```bash
 pip install -r requirements.txt
@@ -677,8 +679,6 @@ Yöntem Kadıköy'le aynı. Dağıtım simülasyonunun 2.000 tekrarı süreyi k�
 - Tsunami bina kırılganlığını kaynaktaki tablolarla doğrulamak; bina konumlarını (OSM bina izleri) kullanmak; komşu ilçe kıyılarını İBB'nin ilçe tablolarıyla kalibre etmek
 - Yöntemi diğer ilçelere genişletmek (`src/ilce.py`'ye bir kayıt; `01` zaten tüm İstanbul'u kapsıyor)
 
-## Streamlit linki:http://127.0.0.1:8501/
-
 ## 📜 Lisans
 
 MIT — ayrıntılar için [LICENSE](LICENSE). Veriler kendi lisanslarına tabidir (İBB Açık Veri Lisansı, ODbL/OpenStreetMap).
@@ -689,7 +689,7 @@ MIT — ayrıntılar için [LICENSE](LICENSE). Veriler kendi lisanslarına tabid
 
 A post-earthquake accessibility, capacity and dispatch model for Istanbul districts, applied to **Kadıköy** (Asian side) and **Zeytinburnu** (European side). It combines the real OSM road network, İBB's 7.5 Mw earthquake-scenario damage estimates joined with building-stock data, İBB fire stations, hospitals and official first-degree emergency roads, and the districts' official assembly areas (geocoded and verified). Every street gets a closure probability from a debris-spread model calibrated on 176 collapsed buildings in Elbistan 2023 (debris reach vs. building height and street width), plus bridge damage and, where İBB's microzonation map exists (Zeytinburnu, digitised from the report), liquefaction-induced lateral spread with Hazus fragility curves. A 1,000-scenario Monte Carlo estimates fire-station and hospital access times to every assembly area, and an event-based dispatch simulation follows teams from building to building over ten days. Tsunami scenarios (calibrated to İBB–METU tables) add flooded roads, unusable piers and extra collapsed buildings. In Zeytinburnu a municipal search-and-rescue team (ZAK) is modelled as an extra capacity scenario.
 
-All 37 physical and behavioural parameters live in one table with source type (data / literature / assumption), source links and low / medium / high values. A one-at-a-time sensitivity analysis and a Monte Carlo convergence study (N = 300 … 5,000) are included. A Streamlit decision-support dashboard (`app/dashboard.py`, district selector) presents scenario and neighbourhood selection, a road-closure map, shortest-vs-most-reliable route comparison, accessibility tables, Monte Carlo results and team-dispatch scenarios with a what-if calculator. Repository: https://github.com/kantoglubora-design/Kadik-y_deprem_yardim_rotasi
+All 37 physical and behavioural parameters live in one table with source type (data / literature / assumption), source links and low / medium / high values. A one-at-a-time sensitivity analysis and a Monte Carlo convergence study (N = 300 … 5,000) are included. A Streamlit decision-support dashboard (`app/dashboard.py`, district selector; live at https://istanbul-deprem.streamlit.app/) presents scenario and neighbourhood selection, a road-closure map, shortest-vs-most-reliable route comparison, accessibility tables, Monte Carlo results and team-dispatch scenarios with a what-if calculator. Repository: https://github.com/kantoglubora-design/Kadik-y_deprem_yardim_rotasi
 
 Validation has four parts, since no observed post-earthquake data exist for either district:
 - **Stress tests:** teams ×2 / ×0.5, rescue time 3 / 9 h, road closure +5 points. All responses go the expected way and are internally consistent.

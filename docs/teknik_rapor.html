@@ -1,0 +1,1184 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<base href="file:///C:/Users/boram/Downloads/istanbul-deprem-yardim-rotasi2/istanbul-deprem-yardim-rotasi/">
+<title>Teknik Rapor — İstanbul Deprem Yardım Rota Analizi, Kadıköy</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+html { color-scheme: light; background: #fff; }
+body { background: #fff; font-family: 'Segoe UI', 'Segoe UI Emoji', Arial, sans-serif;
+       font-size: 10.5pt; line-height: 1.5; color: #1f2328; }
+h1 { font-size: 20pt; border-bottom: 2px solid #d0d7de; padding-bottom: 6px; margin-top: 0; }
+h2 { font-size: 14.5pt; border-bottom: 1px solid #d0d7de; padding-bottom: 4px; margin-top: 22px;
+     page-break-after: avoid; }
+h3 { font-size: 12pt; margin-top: 16px; page-break-after: avoid; }
+table { border-collapse: collapse; margin: 8px 0 12px; font-size: 9.5pt; page-break-inside: avoid; }
+th, td { border: 1px solid #d0d7de; padding: 4px 8px; text-align: left; vertical-align: top; }
+th { background: #f6f8fa; }
+tr:nth-child(even) td { background: #fbfcfd; }
+code { font-family: Consolas, monospace; font-size: 9pt; background: #f6f8fa; padding: 1px 4px;
+       border-radius: 3px; }
+pre { background: #f6f8fa; padding: 10px 12px; border-radius: 6px; white-space: pre-wrap;
+      overflow-wrap: anywhere; page-break-inside: avoid; }
+pre code { background: none; padding: 0; }
+blockquote { margin: 8px 0; padding: 4px 12px; color: #57606a; border-left: 4px solid #d0d7de; }
+a { color: #0969da; text-decoration: none; word-break: break-word; }
+hr { border: 0; border-top: 1px solid #d0d7de; margin: 18px 0; }
+li { margin: 2px 0; }
+li > p { margin: 4px 0; }
+img { max-width: 100%; height: auto; display: block; margin: 8px auto; page-break-inside: avoid;
+      border: 1px solid #d0d7de; border-radius: 4px; }
+p > em:only-child { display: block; text-align: center; color: #57606a; font-size: 9pt; }
+
+.kapak { height: 240mm; display: flex; flex-direction: column; justify-content: center;
+         page-break-after: always; border-left: 8px solid #d9622b; padding-left: 14mm; }
+.kapak .ust { color: #a9461a; font-weight: 600; letter-spacing: 2px; font-size: 11pt; margin: 0; }
+.kapak .baslik { font-size: 30pt; line-height: 1.15; border: 0; margin: 8px 0 14px; color: #1a2233; }
+.kapak .alt { font-size: 13pt; color: #4a5568; max-width: 150mm; margin: 0 0 30mm; }
+.kapak .kaynak { font-size: 10pt; color: #4a5568; margin: 0; }
+h2 { color: #1a2233; }
+h2:not(:first-of-type) { page-break-before: auto; }
+img { max-height: 120mm; width: auto; }
+</style></head><body><div class="kapak">
+<p class="ust">Teknik rapor</p>
+<h1 class="baslik">İstanbul Deprem Yardım Rota Analizi — Kadıköy ve Zeytinburnu</h1>
+<p class="alt">Deprem sonrası itfaiye erişimi, kapasitesi ve ekip dağıtımı için açık veriye dayalı bir model: yöntem, tasarım kararları, literatür kullanımı, modelin gelişimi ve bulgular</p>
+<p class="kaynak">Kod ve veri işleme adımları: github.com/kantoglubora-design/Kadik-y_deprem_yardim_rotasi</p>
+</div>
+
+<h2>Özet</h2>
+<p>Bu rapor, olası bir İstanbul depreminden sonra itfaiye ekiplerinin Kadıköy'deki toplanma alanlarına ve kurtarma gerektiren binalara ne kadar sürede ve ne kadar güvenilir ulaşabileceğini inceleyen modelin teknik belgesidir. Yalnızca sonuçları değil, her adımda <strong>neyi neden yaptığımızı</strong>, hangi seçenekler arasından neden birini seçtiğimizi, literatürden nasıl yararlandığımızı ve modelin bir prototipten bugünkü haline nasıl geliştiğini anlatır.</p>
+<p>Model dört katmandan oluşur:</p>
+<ol>
+<li><strong>Yol kapanma modeli:</strong> OpenStreetMap yol ağındaki 41.991 yol parçasının her birine, İBB Mw 7,5 deprem senaryosunun mahalle hasar verisinden türetilen bir kapanma olasılığı.</li>
+<li><strong>Monte Carlo erişilebilirlik analizi:</strong> yolların rastgele kapandığı 1.000 senaryoda itfaiyeden 138 doğrulanmış toplanma alanına ulaşım süresi dağılımı.</li>
+<li><strong>Olay bazlı dağıtım simülasyonu:</strong> ekiplerin kurtarma gerektiren binalara zaman içinde nasıl dağıldığı; iki öncelik kuralı ve dört kapasite senaryosu.</li>
+<li><strong>Tsunami katmanı:</strong> İBB–ODTÜ raporuna kalibre edilmiş su basma alanı; yol, iskele ve bina hasarı.</li>
+</ol>
+<p>Bu katmanların üzerine parametre kaynaklandırma, duyarlılık analizi, Monte Carlo yakınsama analizi, üç aşamalı model doğrulaması ve interaktif bir karar destek paneli eklenmiştir.</p>
+<p><strong>Ana bulgu:</strong> Kadıköy'ün sık sokak ağı deprem sonrası yol kapanmalarına dayanıklıdır; 138 alanın tamamına kötü durumda bile 10 dakika içinde ulaşılır. Kaç binaya zamanında ulaşılacağını yollar değil <strong>ekip kapasitesi, öncelik kuralı ve izinli personelin ne kadar hızlı çağrıldığı</strong> belirler. Tsunami bu tabloyu kıyı mahallelerinde belirgin biçimde kötüleştirir.</p>
+<p><strong>İkinci ilçe:</strong> Model ilçeden bağımsız hale getirilip <strong>Zeytinburnu</strong>'na uygulandı (bölüm 9). Zeytinburnu'nda yıkılma oranı Kadıköy'ün dört katı, ilçede tek itfaiye istasyonu var. Toplanma alanlarına yine dakikalar içinde ulaşılıyor, ama çok ağır hasarlı binaların yalnızca <strong>%12</strong>'sine ilk 72 saatte ulaşılabiliyor (Kadıköy %84). Belediye arama kurtarma ekibi bunu %24'e çıkarıyor. Bu sürümde ayrıca enkaz modeli Elbistan 2023 saha ölçümlerine dayalı bir yayılma modeliyle değiştirildi ve Zeytinburnu için İBB sıvılaşma haritası sayısallaştırılıp modele eklendi.</p>
+<hr />
+<h2>1. Amaç, sorular ve kapsam</h2>
+<h3>1.1 Problem</h3>
+<p>Deprem sonrası acil müdahale planlamasında sık yapılan örtük varsayım, normal günün en kısa yolunun deprem sonrasında da kullanılabileceğidir. Oysa dar sokaklar yıkılan binaların enkazıyla, köprü ve viyadükler yapısal hasarla kapanabilir. Yollar açık olsa bile ekip sayısı yüzlerce eşzamanlı kurtarma olayına yetmeyebilir. Bu iki sorunun (erişim ve kapasite) birbirinden ayrılması, hangisinin gerçek darboğaz olduğunu görmek için gereklidir.</p>
+<h3>1.2 Araştırma soruları</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Soru</th>
+<th>Cevaplayan bileşen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>Hangi yol parçasının depremde kapanma olasılığı ne kadar?</td>
+<td>Yol kapanma modeli (<code>03</code>)</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>Her resmî toplanma alanına itfaiye <strong>kötü durumda</strong> kaç dakikada ulaşır? Hiç ulaşılamama ihtimali var mı?</td>
+<td>Monte Carlo erişilebilirlik (<code>03</code>)</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>İstasyonların kapasitesi kurtarma gereken binalara yetiyor mu?</td>
+<td>Statik kapasite analizi (<code>04</code>)</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>Hangi dağıtım kuralı ve takviye ilk 72 saatte daha çok binaya ulaşır?</td>
+<td>Olay bazlı dağıtım simülasyonu (<code>05</code>)</td>
+</tr>
+<tr>
+<td>S5</td>
+<td>Tsunami ve deniz yoluyla takviye tabloyu nasıl değiştirir?</td>
+<td>Tsunami katmanı (<code>06</code>, <code>07</code>)</td>
+</tr>
+<tr>
+<td>S6</td>
+<td>Sonuçlar hangi varsayımlara ne kadar duyarlı, simülasyon sayısı yeterli mi, model güvenilir mi?</td>
+<td>Duyarlılık (<code>08</code>), yakınsama (<code>09</code>), doğrulama (<code>10</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3>1.3 Neden Kadıköy?</h3>
+<ul>
+<li><strong>Veri zenginliği:</strong> İBB–ODTÜ'nün ilçeye özel tsunami risk raporu (2020) yalnızca birkaç kıyı ilçesi için var; Kadıköy bunlardan biri. Kaymakamlığın toplanma alanı listesi de erişilebilir durumda.</li>
+<li><strong>Deniz erişimi:</strong> AFAD tahliye planında yer alan Kadıköy ve Bostancı iskeleleri, deniz yoluyla takviye sorusunu somut olarak incelemeye izin veriyor.</li>
+<li><strong>Karşıt özellikler:</strong> Merkezde dar ve eski sokaklar, doğuda istasyonlara uzak geniş bölgeler; bu da hem yol hem kapasite etkisini görmeyi mümkün kılıyor.</li>
+</ul>
+<p>Yöntem ilçeden bağımsız yazıldı; hedef ilçe tek bir ayarla değiştirilebilir. Projenin ilk prototipi Zeytinburnu için yapılmıştı (bölüm 2).</p>
+<h3>1.4 Ölçüt seçimi: neden p90 ve 72 saat?</h3>
+<ul>
+<li><strong>Erişim için p90 (kötü durum) süre:</strong> Ortalama süre, planlamada önemli olan kötü senaryoları gizler. Senaryoların %90'ında aşılmayan süre (p90), "kötü ama makul" durumun ölçüsüdür. Ayrıca en kötü %5 senaryonun ortalaması (CVaR95) raporlanır.</li>
+<li><strong>10 dakika eşiği:</strong> Kentsel itfaiye müdahalesinde kullanılan yaygın hedef sürelerin üst ucu olarak seçildi; ayrıntılı bir hedef süre analizi bu çalışmanın kapsamı dışındadır.</li>
+<li><strong>Kapasite için "72 saatte ilk ekibin ulaştığı pay":</strong> Kurtarma literatüründe canlı kurtarmaların büyük kısmı ilk 24–72 saatte gerçekleşir; Ermenistan 1988'de canlı kurtarılanların %89'u ilk 24 saatte çıkarıldı ve 72 saatten sonra hayatta kalma hızla düştü (Macintyre vd. 2006). Bu yüzden ölçüt, ortalama süre değil bu kritik pencere içinde ulaşılan pay olarak seçildi.</li>
+</ul>
+<hr />
+<h2>2. Modelin gelişim süreci</h2>
+<p>Model tek seferde tasarlanmadı; her aşamada bir önceki sürümün zayıflığı ya da yeni bir soru bir sonraki adımı belirledi. Bu bölüm, sürecin kronolojisini ve her değişikliğin gerekçesini özetler.</p>
+<table>
+<thead>
+<tr>
+<th>Aşama</th>
+<th>Ne değişti</th>
+<th>Neden</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0. Prototip (Zeytinburnu)</td>
+<td>Mesafe bazlı en kısa yol; risk skoru en yüksek %15 yol deterministik olarak kapalı; tek kaynak → tek hedef</td>
+<td>İlk fikir denemesi</td>
+</tr>
+<tr>
+<td>1. Veriyi sıfırdan yeniden çekme</td>
+<td>İBB senaryosu doğru karakter kodlamasıyla (cp1254) okundu; bina stoku UAVT koduyla birleştirildi; risk skoru ilçe içi min-max yerine İstanbul geneli yüzdelik sıra</td>
+<td>Prototipte Türkçe karakter bozulmaları yüzünden bulanık eşleştirme gerekiyor ve "Telsiz → Bestelsiz", "Erenköy → Merdivenköy" gibi hatalı eşleşmeler oluşuyordu; mutlak hasar sayısı büyük mahalleleri yapay olarak riskli gösteriyordu</td>
+</tr>
+<tr>
+<td>2. Kadıköy rota modeli</td>
+<td>Mesafe yerine <strong>seyahat süresi</strong>; her yol parçasına fiziksel bir <strong>kapanma olasılığı</strong>; deterministik senaryo yerine <strong>Monte Carlo</strong>; tüm istasyonlardan tüm alanlara erişim; "en güvenilir rota"</td>
+<td>"%15 kapalı" varsayımı keyfiydi ve hangi yolun neden kapandığını açıklamıyordu; tek senaryo belirsizliği göstermiyordu</td>
+</tr>
+<tr>
+<td>3. Toplanma alanları ve tesisler</td>
+<td>Kaymakamlığın 153 alanlık listesi konumlandırıldı (97 otomatik, 55 elle); eksik tesisler eklendi</td>
+<td>Listede koordinat yoktu; alan bazlı erişim sorusu (S2) için gerekliydi</td>
+</tr>
+<tr>
+<td>4. İstasyon kapasitesi (statik)</td>
+<td>Mahalleler sorumluluk bölgelerine atandı; talep ve ekip sayısı karşılaştırıldı</td>
+<td>"Yollar açık olsa ekipler yeter mi?" sorusu; erişim analizinin tek başına eksik kaldığı görüldü</td>
+</tr>
+<tr>
+<td>5. Olay bazlı dağıtım simülasyonu</td>
+<td>Zaman, ekip hareketi, öncelik kuralları ve takviyeler eklendi</td>
+<td>Statik oran ekiplerin binalar arası yolculuğunu ve sıralama kararlarını göremiyordu</td>
+</tr>
+<tr>
+<td>6. Deniz yoluyla takviye</td>
+<td>Kadıköy ve Bostancı iskelelerinden giriş senaryosu</td>
+<td>Literatürde deniz yolu İstanbul için temel alternatif olarak öne çıkıyordu (bölüm 4.8)</td>
+</tr>
+<tr>
+<td>7. Tsunami: yol ve iskele</td>
+<td>İBB'ye kalibre su basma alanı; derinliğe bağlı yol ve iskele kapanması</td>
+<td>Deniz yolunun değeri tsunamide sorgulanmalıydı</td>
+</tr>
+<tr>
+<td>8. Tsunami: bina hasarı</td>
+<td>Su basan binalarda kırılganlık eğrisiyle ek kurtarma talebi</td>
+<td>Yol etkisinin dağıtım sonucunu değiştirmediği görüldü; asıl etki bina hasarından gelebilirdi</td>
+</tr>
+<tr>
+<td>9. Parametre kaynaklandırma</td>
+<td>25 parametre tek tabloya taşındı; her birinin kaynağı, türü ve düşük/orta/yüksek değeri belirlendi</td>
+<td>Varsayımlar kodun içine dağılmıştı ve gerekçeleri görünmüyordu</td>
+</tr>
+<tr>
+<td>10. Literatürle düzeltilen iki varsayım</td>
+<td>Bina cephe aralığı 12 m → <strong>34 m</strong> (veriden); ekiplerin günlük çalışması 24 → <strong>18 saat</strong> (literatürden)</td>
+<td>12 m enkaz kapanmalarını ~3 kat abartıyordu; 2023 depreminde ağır kurtarma ekipleri fiilen günde 12–14 saat çalışabildi</td>
+</tr>
+<tr>
+<td>11. Duyarlılık analizi</td>
+<td>Her parametre tek tek uç değerlere çekildi; tüm parametreler birlikte kötümser/iyimser uca</td>
+<td>Hangi varsayımın sonucu belirlediğini görmek</td>
+</tr>
+<tr>
+<td>12. Monte Carlo yakınsaması</td>
+<td>N = 300 / 500 / 1.000 / 2.000 / 5.000 karşılaştırıldı; varsayılan 300 → <strong>1.000</strong></td>
+<td>Ortalama 300'de kararlıydı ama nadir olaylar ve en kötü durum değildi</td>
+</tr>
+<tr>
+<td>13. Model doğrulaması</td>
+<td>Stres testleri, kapanma mekanizması senaryoları, gerçek depremlerle örüntü kontrolü</td>
+<td>Kadıköy için gözlem verisi olmadığından güvenilirliğin dolaylı yollarla gösterilmesi gerekiyordu</td>
+</tr>
+<tr>
+<td>14. Karar destek paneli</td>
+<td>Streamlit paneli; canlı rota karşılaştırması ve Monte Carlo</td>
+<td>Sonuçları teknik olmayan kullanıcıya açmak</td>
+</tr>
+<tr>
+<td>15. Senaryo seti (öneri)</td>
+<td>İBB–Kandilli 2019 raporundaki 15 kırılma benzetimi ve olasılıksal düzeyler incelendi</td>
+<td>Tek bir Mw 7,5 senaryosunun belirsizliği temsil etmemesi (bölüm 12)</td>
+</tr>
+<tr>
+<td>16. İlçeden bağımsız kod</td>
+<td>Tüm scriptler ilçeyi <code>src/ilce.py</code>'den okuyor; çıktılar ilçe kısa adıyla; ilçeye özgü girdiler tek sözlükte</td>
+<td>Prototipin başladığı Zeytinburnu'nu aynı modelle çalıştırmak ve iki ilçeyi karşılaştırmak</td>
+</tr>
+<tr>
+<td>17. Enkaz yayılma modeli</td>
+<td>Yol sınıfı tablosu yerine bina yüksekliği ve sokak genişliğinden kapanma olasılığı (bölüm 4.3)</td>
+<td>Elbistan 2023'te 176 yıkılmış binada ölçülen enkaz mesafeleri bulundu; tablo değerleri varsayımdı</td>
+</tr>
+<tr>
+<td>18. Sıvılaşma ve ana arter tıkanması</td>
+<td>İBB mikrobölgeleme haritası sayısallaştırıldı (Zeytinburnu); Hazus kalıcı zemin deformasyonu eğrileri; sivil trafikle ana yol tıkanması senaryosu</td>
+<td>Zeytinburnu literatür taramasında zemin sıvılaşması ve ilk saatlerdeki trafik öne çıktı</td>
+</tr>
+<tr>
+<td>19. Belediye ekibi senaryosu</td>
+<td>Zeytinburnu Belediyesi arama kurtarma ekibi (ZAK) ayrı kapasite senaryosu</td>
+<td>Zeytinburnu'nda itfaiye kapasitesinin çok yetersiz çıkması; yerel kaynakların değerini ölçmek</td>
+</tr>
+<tr>
+<td>20. Tsunami yol düzeltmesi ve Fikirtepe doğrulaması</td>
+<td>Taşkındaki yol uzunluğu yalnızca taşkın içindeki kısımla ölçülüyor; Byun ve D'Ayala (2022) Fikirtepe çalışmasıyla karşılaştırma</td>
+<td>Uzun yol parçaları tamamen sayılıyordu (Kadıköy'de 22–34 km yerine 12–19 km); Kadıköy'e özgü bağımsız bir çalışmayla kıyas</td>
+</tr>
+</tbody>
+</table>
+<p>Bu sürecin önemli bir dersi şudur: <strong>modelin en çok değişen kısmı yol modeli değil, kapasite ve kurtarma varsayımları oldu.</strong> Literatürle yapılan iki düzeltme (cephe aralığı ve çalışma saati) yol kapanmalarını azaltırken kapasite sonuçlarını kötüleştirdi ve ana bulguyu güçlendirdi. Enkaz yayılma modeli de Kadıköy'de kapanmaları biraz azalttı (ortalama %3,5 → %3,0) ama saatlik dağıtım sonuçlarını değiştirmedi.</p>
+<hr />
+<h2>3. Veri ve hazırlık</h2>
+<h3>3.1 Veri kaynakları</h3>
+<table>
+<thead>
+<tr>
+<th>Veri</th>
+<th>Kaynak</th>
+<th>Kullanım</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deprem senaryosu (Mw 7,5; 959 mahalle: hasar kademeleri, can kaybı, boru hasarı)</td>
+<td>İBB Açık Veri; İBB–Kandilli 2019 projesi</td>
+<td>Risk skoru, yol kapanması, kurtarma talebi</td>
+</tr>
+<tr>
+<td>Mahalle bina stoku (2017)</td>
+<td>İBB Açık Veri</td>
+<td>Hasarı oran olarak ölçmek; cephe aralığı</td>
+</tr>
+<tr>
+<td>Yol ağı (16.847 kavşak, 41.991 yol parçası)</td>
+<td>OpenStreetMap (OSMnx), ilçe + 4,5 km tampon</td>
+<td>Rota ve seyahat süresi</td>
+</tr>
+<tr>
+<td>İtfaiye istasyonları (2025), sağlık kurumları</td>
+<td>İBB Açık Veri</td>
+<td>Kaynak ve hedef noktalar</td>
+</tr>
+<tr>
+<td>1. derece acil ulaşım yolları (UKOME 2024/2-1)</td>
+<td>İBB Açık Veri</td>
+<td>Kapanma olasılığını azaltma</td>
+</tr>
+<tr>
+<td>İtfaiye araç, personel, istasyon sayıları (İstanbul toplamı)</td>
+<td>İBB Açık Veri</td>
+<td>Ekip sayısı tahmini</td>
+</tr>
+<tr>
+<td>Toplanma alanları listesi</td>
+<td>Kadıköy Kaymakamlığı (2021, 153 alan); Zeytinburnu Belediyesi (33 alan)</td>
+<td>Erişim hedefleri</td>
+</tr>
+<tr>
+<td>Tsunami su basma tabloları (PIN, LSBC, LSY)</td>
+<td>İBB–ODTÜ Kadıköy Tsunami Risk Analizi (2020); İBB–ODTÜ Marmara Kıyıları Tsunami Risk Araştırması (2020), Zeytinburnu bölümü</td>
+<td>Taşkın kalibrasyonu, bina maruziyeti</td>
+</tr>
+<tr>
+<td>Sıvılaşma tehlike haritası (250 m grid)</td>
+<td>İBB/OYO (2007) Avrupa Yakası Güneyi Mikrobölgeleme Raporu</td>
+<td>Zeytinburnu'nda zemin kaynaklı yol hasarı</td>
+</tr>
+<tr>
+<td>Enkaz yayılma mesafeleri (176 bina)</td>
+<td>Korkmazyürek, Kahraman ve Polat (2025), Elbistan 2023</td>
+<td>Enkaz yayılma modeli</td>
+</tr>
+<tr>
+<td>Belediye arama kurtarma ekibi</td>
+<td>Zeytinburnu Belediyesi Afet Portalı (ZAK)</td>
+<td>Belediye ekibi senaryosu</td>
+</tr>
+<tr>
+<td>Yükseklik modeli (30 m)</td>
+<td>Copernicus GLO-30</td>
+<td>Taşkın alanı</td>
+</tr>
+<tr>
+<td>Tahliye iskeleleri</td>
+<td>AFAD İstanbul tahliye planı; konumlar OSM (Zeytinburnu Limanı, Bakırköy İDO)</td>
+<td>Deniz takviyesi</td>
+</tr>
+</tbody>
+</table>
+<h3>3.2 Hazırlık kararları</h3>
+<ul>
+<li><strong>Karakter kodlaması:</strong> İBB CSV'si Windows-1254 kodlamalı. Doğru okunduğunda mahalle adları OSM poligonlarıyla birebir eşleşti; bulanık eşleştirmeye gerek kalmadı. İstanbul'da 14 mahallenin OSM'de poligonu yok; Kadıköy'de eksik yok.</li>
+<li><strong>Hasar oranı:</strong> Bina stoku UAVT mahalle koduyla birleştirildi. Böylece hasar mutlak sayı değil oran olarak ölçüldü; büyük bir mahalle yalnızca büyük olduğu için riskli görünmüyor.</li>
+<li><strong>4,5 km tampon:</strong> Yol ağı ilçe sınırının 4,5 km dışına kadar indirildi. Böylece komşu ilçelerdeki istasyonlar da ağa girdi ve Kadıköy'ün sınır mahallelerine gerçekten en yakın istasyon bulunabildi. Bostancı ve Kozyatağı için komşu istasyonlar eklendiğinde de en yakın istasyonun Erenköy kaldığı görüldü.</li>
+<li><strong>Toplanma alanları:</strong> Listede koordinat yoktu. 97 alan OSM ve İBB nesneleriyle isim, mahalle ve tip kontrolüyle otomatik eşleştirildi; 55 alan elle konumlandırılıp kontrol edildi. Şüpheli 14 alan "doğrulanmamış" olarak işaretlendi: haritada gösteriliyor ama analize girmiyor. 1 alan konumlandırılamadı. Analizde 138 doğrulanmış alan var.</li>
+</ul>
+<hr />
+<h2>4. Yöntem ve tasarım kararları</h2>
+<h3>4.1 Mahalle risk skoru</h3>
+<p><strong>Formül:</strong> Üç bileşen İstanbul genelindeki 959 mahalle içinde yüzdelik sıraya (0–1) çevrilir:</p>
+<p><code>risk = 0,45 × bina + 0,35 × insan + 0,20 × altyapı</code></p>
+<ul>
+<li><strong>bina</strong> = (çok ağır + ağır hasarlı bina) / toplam bina</li>
+<li><strong>insan</strong> = (can kaybı + ağır yaralı) / km²</li>
+<li><strong>altyapı</strong> = (doğal gaz + içme suyu + atık su boru hasarı) / km². Kadıköy için indirilebilir sıvılaşma verisi bulunamadığı için zemin deformasyonunun dolaylı göstergesi olarak kullanıldı.</li>
+</ul>
+<p><strong>Neden yüzdelik sıra, neden min-max değil?</strong> İlçe içi min-max ölçekleme, her ilçenin en az riskli mahallesine otomatik olarak 0 verir ve ilçeleri karşılaştırılamaz yapar. İstanbul geneli yüzdelik sıra hem uç değerlere dayanıklıdır hem de Kadıköy'ün İstanbul içindeki yerini gösterir: Kadıköy mahalleleri 959 mahalle içinde 191. ile 554. sıra arasında, yani orta sıralardadır.</p>
+<p><strong>Ağırlıkların gerekçesi:</strong> Ağırlıklar bir uzman yargısıdır; bu yüzden duyarlılık analizinde beş farklı ağırlık seti (eşit, bina ağırlıklı, insan ağırlıklı, altyapı ağırlıklı ve temel) denendi. Kadıköy mahalle sıralaması neredeyse hiç değişmedi (Spearman ≥ 0,94); ilk beş mahallenin en az dördü her sette aynı (Fikirtepe, Zühtüpaşa, Dumlupınar, Hasanpaşa).</p>
+<p>Risk skoru rota modelinde doğrudan kullanılmaz; rota modeli için ayrıca mahalle bazında bir <strong>bina yıkılma olasılığı</strong> üretilir: <code>q = (çok ağır + 0,5 × ağır) / toplam bina</code>.</p>
+<h3>4.2 Seyahat süresi</h3>
+<p>Prototipte mesafe kullanılıyordu. Deprem sonrası bir ana cadde ile bir ara sokağın aynı uzunluktaki parçaları aynı sürede geçilmez; bu yüzden ölçüt <strong>seyahat süresi</strong> oldu.</p>
+<table>
+<thead>
+<tr>
+<th>Yol sınıfı (OSM)</th>
+<th>Taban hız (km/s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>motorway / trunk</td>
+<td>60 / 50</td>
+</tr>
+<tr>
+<td>primary / secondary / tertiary</td>
+<td>40 / 35 / 30</td>
+</tr>
+<tr>
+<td>unclassified / residential</td>
+<td>25 / 20</td>
+</tr>
+<tr>
+<td>service / living_street</td>
+<td>15 / 10</td>
+</tr>
+</tbody>
+</table>
+<p>Bağlantı rampaları ana yoldan 10 km/s daha yavaş kabul edilir. Hızlar normal limitlerin belirgin altında seçildi; çünkü deprem sonrasında enkaz, panik trafiği ve hasarlı yollar hızı düşürür. İstanbul için deprem sonrası acil araç hızına dair sayısal bir değer bulunamadı; HAZTURK çalışması (Bakioğlu ve Karaman 2018) trafik sıkışıklığını yalnızca nitel olarak tarif ediyor. Bu yüzden tüm hızlar bir <code>HIZ_CARPANI</code> (0,6 / 1,0 / 1,3) ile ölçeklenir ve duyarlılık analizinde denenir. Duyarlılık analizi, dakika ölçeğindeki erişimde tek etkili parametrenin bu olduğunu gösterdi (bölüm 6).</p>
+<h3>4.3 Yol kapanma olasılığı</h3>
+<p>Her yol parçası için kapanma olasılığı dört bileşenden kurulur:</p>
+<p><strong>1. Enkaz.</strong> Yol boyunca <code>n</code> bina varsa ve her biri <code>q</code> olasılıkla yıkılıp, yıkılırsa yolu <code>k</code> olasılıkla tamamen kapatıyorsa:</p>
+<p><code>p_enkaz = 1 − (1 − q · k)^n</code>,  <code>n = 2 × uzunluk / cephe aralığı</code></p>
+<ul>
+<li><strong>q:</strong> mahallenin bina yıkılma olasılığı (bölüm 4.1).</li>
+<li><strong>k:</strong> yıkılan bir binanın yolu tamamen kapatma olasılığı. İlk sürümde yol sınıfına göre bir tabloydu (ara sokak 0,50, ana yol 0,08; yöntem Castro vd. 2021, Yu ve Gardoni 2022). Bu sürümde <strong>enkaz yayılma modeliyle</strong> hesaplanıyor:</li>
+</ul>
+<p><code>k = ön cephe payı × Σₕ wₕ · P( r · H − çekme &gt; W − geçiş )</code></p>
+<ul>
+<li><strong>H:</strong> bina yüksekliği = kat × 3 m. Kat dağılımı mahallenin İBB verisinden (1–4 / 5–9 / 9–19 kat; temsilî 3 / 6 / 12 kat), wₕ bu sınıfların payı.</li>
+<li><strong>r:</strong> enkaz yayılma mesafesi / bina yüksekliği, log-normal (medyan 0,72, β 0,45). Elbistan 2023'te 176 yıkılmış binada ön cephe enkaz mesafesi 3 / 4 / 5 / 6 katta 7,8 / 8,7 / 10,6 / 11,3 m ölçüldü (Korkmazyürek vd. 2025); bu, H'nin %63–87'si.</li>
+<li><strong>Ön cephe payı (0,55):</strong> aynı çalışmada binaların yarıdan fazlası ön cepheye (sokağa) yıkıldı.</li>
+<li><strong>W:</strong> cepheden cepheye yol genişliği. OSM <code>width</code> etiketi + 4 m kaldırım; yoksa şerit × 3,25 m + 4 m; yoksa yol sınıfına göre tipik değer (ara sokak 8, mahalle yolu 12, cadde 16, arter 22 m). Otoyol, BRT ve bağlantı rampalarında k = 0.</li>
+<li><strong>Geçiş (3 m):</strong> acil aracın geçebilmesi için kalması gereken en az genişlik; <strong>çekme (2 m):</strong> bina ile yol sınırı arasındaki tipik boşluk.</li>
+</ul>
+<p>Model ortalamada eski tabloya yakın (Kadıköy'de ara sokak 0,42 / eski 0,50; ana cadde 0,18 / eski 0,08), ama artık mahallenin bina yüksekliğine ve sokağın gerçek genişliğine bağlı. Eski tablo karşılaştırma için <code>DEPREM_ENKAZ_MODELI=sinif</code> ile çalışır. Tüm k değerleri <code>ENKAZ_CARPANI</code> ile ölçeklenir.</p>
+<p><strong>Cephe aralığı (34 m):</strong> veriden hesaplandı: Kadıköy'de 25.210 bina ve 456 km araç yolu var, iki yan için <code>2 × 456.000 / 25.210 ≈ 36 m</code>; tsunami raporundaki 28.043 bina ile ≈ 33 m. İlk sürümde 12 m varsayılıyordu; bu, yol boyunca bina sayısını ve dolayısıyla enkaz kapanmalarını yaklaşık 3 kat abartıyordu.</p>
+<p><strong>2. Yapı.</strong> Köprü, viyadük ve üst geçitler %5, tünel ve alt geçitler %2 olasılıkla kapanır. Çerçeve HAZUS köprü kırılganlık yaklaşımından alındı; 1999 İzmit depreminde viyadüklerde günlerce trafik kesildi. İstanbul köprüleri için kırılganlık değeri bulunamadığından sayılar varsayımdır. Köprü ve tünellerde enkaz bileşeni sıfırdır.</p>
+<p><strong>3. Zemin.</strong> İlçenin sıvılaşma haritası varsa (Zeytinburnu): AL ya da BL hücresindeki yol için <code>p_zemin = P(sıvılaşma | sınıf) × Φ(ln(DH / medyan) / 0,7)</code>. Yanal yayılma DH İBB raporundan (AL ort. 0,75 m, BL ort. 0,40 m), yol hasar eğrisi Hazus kalıcı zemin deformasyonu eğrisinden (ağır/tam hasar medyanı: ana yol 60 in = 1,52 m, kent içi yol 24 in = 0,61 m; β 0,7). Sıvılaşma olasılıkları (AL %70, BL %35) varsayım ve duyarlılık analizine girdi. Harita yoksa (Kadıköy): İBB boru hasarı yoğunluğu × 0,01, üst sınır %10, zemin deformasyonunun dolaylı göstergesi olarak.</p>
+<p><strong>Ana arter tıkanması (senaryo).</strong> İlk saatlerde sivil trafiğin ana yolları tıkadığı durum için otoyol, birincil ve ikincil yolların hızı <code>ANA_YOL_TIKANMA_CARPANI</code> ile çarpılır. Temel senaryoda 1 (giriş kısıtlaması uygulanmış), duyarlılık analizinde 0,4.</p>
+<p><strong>4. Acil ulaşım yolu.</strong> İBB 1. derece acil ulaşım yolu üzerindeki parçalarda (uzunluğunun en az %70'i 15 m tampon içinde) enkaz ve yapı olasılığı ×0,5 (sıvılaşma ve tsunami payına uygulanmaz). UKOME kararı bu yollarda park yasağı getiriyor ve yollar kapanma riskine göre seçilmiş; etki büyüklüğü ise varsayımdır.</p>
+<p><strong>Birleştirme:</strong> Bileşenler bağımsız kabul edilir: <code>p = 1 − (1 − p_enkaz)(1 − p_yapı)(1 − p_zemin)</code>, sonra acil yol çarpanı.</p>
+<p><strong>Neden kenarlar arası bağımsızlık?</strong> En basit ve şeffaf varsayım budur. Gerçekte hasar mekânsal olarak ilişkilidir (Jayaram ve Baker 2009). Bu yüzden bağımsızlık varsayımı doğrulama aşamasında açıkça sınandı: mahalle bazında kümelenmiş hasar senaryosu ortalamayı değiştirmedi ama ulaşılamama olasılığını 6 kat artırdı (bölüm 7).</p>
+<p><strong>Sonuç:</strong> Kadıköy'de senaryo başına yol parçalarının ortalama %3,0'ı kapanıyor; kapanma olasılığı %30'u aşan 24 parça var ve çoğu Kadıköy merkezinin dar ve yüksek binalı sokakları. Zeytinburnu'nda ilçe içi ortalama kapanma olasılığı %7,3 (bölüm 9).</p>
+<h3>4.4 Monte Carlo erişilebilirlik</h3>
+<p><strong>Neden Monte Carlo?</strong> Prototipteki "en riskli %15 kapalı" yaklaşımı tek bir senaryo üretiyor, hangi yolun neden kapandığını açıklamıyor ve belirsizliği hiç göstermiyordu. Monte Carlo'da her senaryoda her yol kendi olasılığıyla, bağımsız bir Bernoulli çekilişiyle kapanır. N senaryo sonunda her nokta için bir <strong>ulaşım süresi dağılımı</strong> elde edilir; ortalama, medyan, p90, ulaşılamama olasılığı ve en kötü durum bu dağılımdan okunur.</p>
+<p><strong>Hesaplama:</strong> Her senaryoda kapalı kenarlar çıkarılır ve tüm itfaiyelerden çok kaynaklı Dijkstra çalıştırılır (scipy <code>csgraph</code>). Ayrıca her noktadan en yakın hastaneye süre hesaplanır.</p>
+<p><strong>100 m yarıçap:</strong> Bir toplanma alanı, 100 m içindeki herhangi bir yol noktasına araç ulaşabiliyorsa erişilebilir sayılır. Gerekçe: ekip son metreleri yürüyebilir ve bir parkın tek bir giriş noktasına bağlı kalmak gereğinden kötümser olur. Değer 50 / 100 / 200 m aralığında duyarlılık analizine girdi.</p>
+<p><strong>İyimser varsayım:</strong> Bu analiz ekibin hangi yolların kapalı olduğunu önceden bildiğini varsayar. Bu varsayımın etkisi aşağıdaki "gerçekçi rota simülasyonu" ile ayrıca ölçüldü.</p>
+<h3>4.5 En güvenilir rota</h3>
+<p><strong>Formül:</strong> Her kenarın maliyetine kapanma riskinin bir süre karşılığı eklenir:</p>
+<p><code>maliyet = süre + λ · (−ln(1 − p))</code></p>
+<p><strong>Neden −ln(1 − p)?</strong> Bir rotanın baştan sona açık kalma olasılığı, kenarların açık kalma olasılıklarının çarpımıdır: <code>Π(1 − pᵢ)</code>. Logaritması alındığında çarpım toplama dönüşür: <code>−ln Π(1 − pᵢ) = Σ −ln(1 − pᵢ)</code>. Böylece en kısa yol algoritması (Dijkstra) toplam maliyeti en aza indirirken rotanın açık kalma olasılığını da en çoğa çıkarır. <code>λ</code>, bir birim "risk" için kaç saniye fazladan yol göze alındığını belirler; <code>λ = 0</code> en hızlı rotadır.</p>
+<p><strong>Gerçekçi rota simülasyonu:</strong> Karşılaştırmanın adil olması için ekip kapanmaları önceden bilmez: planlanan rotayı izler, kapalı bir yola geldiğinde 60 saniye kaybeder (geri dönüş ve manevra) ve oradan açık yollarla devam eder. Böylece "en hızlı" ve "en güvenilir" rotanın <strong>gerçek varış süreleri</strong> karşılaştırılır.</p>
+<p><strong>Bulgu:</strong> Fikirtepe örneğinde <code>λ = 600 sn</code> ile güvenilir rota normal koşulda 3,0 yerine 3,5 dakika sürüyor ama tamamen açık kalma olasılığını %52'den %63'e çıkarıyor. Ancak Kadıköy'de kapalı bir yolu dolaşmak yalnızca 1–2 dakika sürdüğü için önceden riskten kaçınmak <strong>gerçek varış süresini kısaltmıyor</strong>. Varsayılan <code>λ</code> bu nedenle düşük tutuldu (120 sn). Pratik çıkarım: Kadıköy gibi sık ağlarda rota seçiminden çok <strong>anlık yol durumu bilgisi</strong> ve <strong>tek erişimli alanların</strong> önceden belirlenmesi önemlidir.</p>
+<h3>4.6 İstasyon kapasitesi (statik analiz)</h3>
+<ol>
+<li>Her mahalle, normal koşuldaki seyahat süresine göre en yakın istasyona atanır (sorumluluk bölgesi).</li>
+<li><strong>Talep</strong> = %90 × çok ağır hasarlı + %25 × ağır hasarlı bina.<ul>
+<li>%90: Coburn–Spence modelinde çöken binada sakinlerin ortalama ~%74'ü mahsur kalır; bina boş olabileceği için değer 0,7–1,0 aralığında denendi.</li>
+<li>%25: So ve Spence modeli ağır hasar için ayrı bir oran kullanıyor ama sayısal değer bulunamadı; bu yüzden varsayım (0,1–0,5).</li>
+</ul>
+</li>
+<li><strong>Ekip sayısı:</strong> İBB istasyon başına kaynak yayımlamıyor; yalnızca İstanbul toplamları var (403 yangın + 173 kurtarma aracı; 33 grup + 68 müfreze amirliği). Bu toplamlar "grup amirliği = 2 × müfreze" varsayımıyla dağıtıldı. Ekip sayısı hem araçla hem <strong>nöbetteki</strong> personelle sınırlandı: Belediye İtfaiye Yönetmeliği'ne göre 24 saat çalışma / 48 saat dinlenme, yani deprem anında üç vardiyadan biri görevde. Ekip 5 kişi. Yangın araçlarının yarısı deprem sonrası yangınlar için ayrıldı.</li>
+<li><strong>Bitirme süresi</strong> = talep × bina başına çalışma süresi / ekip sayısı.</li>
+</ol>
+<p><strong>Neden önce statik analiz?</strong> Darboğazın büyüklüğünü basit bir oranla görmek. Bu adım "asıl sorun yol değil kapasite" bulgusunu ilk kez ortaya çıkardı: Kadıköy istasyonu (tahmini 5 ekip) ~219 kurtarma gerektiren binayla karşı karşıya; hepsine bir kez ulaşmak ~14 gün sürüyor, ilk 72 saatte yalnızca %21'ine ulaşılabiliyor.</p>
+<h3>4.7 Olay bazlı dağıtım simülasyonu</h3>
+<p>Statik oran, ekiplerin binalar arası yolculuğunu, öncelik kararlarını ve sonradan gelen takviyeleri göremiyordu. Bu yüzden zaman içinde ilerleyen bir simülasyon kuruldu.</p>
+<p><strong>Her tekrarda:</strong></p>
+<ol>
+<li>Yollar kapanma olasılıklarıyla rastgele kapanır.</li>
+<li>Kurtarma gerektiren binalar mahalle bazında üretilir: çok ağır hasarlı ~ Poisson (İBB beklenen sayısı, %90'ı kurtarma ister) → öncelik 1; ağır hasarlı ~ Binom (İBB sayısı, %25) → öncelik 2. Her bina mahalledeki rastgele bir yol noktasına yerleşir.</li>
+<li>Çalışma süresi log-normal dağılımlıdır (ortalama 6 saat, değişim katsayısı 0,5). Ekipler günde 18 saat fiilen çalıştığı için takvim süresi ×24/18 uzar.</li>
+<li>Ekipler istasyonlarından çıkar; boşalan ekip dağıtım kuralına göre sıradaki binaya gider, çalışır, oradan bir sonrakine geçer. Kapalı yolları araçla değil, enkaz üzerinden yaya (1 m/s) geçer.</li>
+<li>Kayıt: her binaya <strong>ilk</strong> ekibin varış zamanı.</li>
+</ol>
+<p><strong>Karşılaştırılanlar:</strong></p>
+<ul>
+<li><strong>Politika:</strong> "en yakın önce" (boş ekip en yakın bekleyen binaya) ve "en ağır hasarlı önce" (önce çok ağır hasarlılar, aralarında en yakını).</li>
+<li><strong>Kapasite:</strong> yalnız nöbetçi vardiya; + 6. saatte izinli personel (ekip sayısı ×2); + 24. saatte 10 dış ekip karayoluyla; + aynı 10 ekip aynı saatte denizden. Zeytinburnu'nda ayrıca + izinli personel + belediye arama kurtarma ekibi: ZAK'ın 40 kişilik orta ve 32 kişilik hafif seviye ekibinin %60'ı 3. saatte belediye merkezinden çıkar; hafif ekibin ağır betonarme göçükte verimi yarım sayılır (~6,7 itfaiye ekibi eşdeğeri). Belediye ekipleri yalnızca kendi ilçesindeki binalara gider.</li>
+</ul>
+<p><strong>Neden ortak rastgele sayılar?</strong> Tüm politika × kapasite kombinasyonları aynı rastgele çekimlerle (aynı kapanmalar, aynı çöken binalar) çalıştırılır. Böylece farklar şanstan değil, karşılaştırılan karardan kaynaklanır ve az tekrarla bile anlamlı karşılaştırma yapılabilir.</p>
+<p><strong>Neden "ilk ulaşma"?</strong> Hayatta kalma eğrisi olmadan "kurtarılan can" hesaplanamaz; ilk ekibin varışı ölçülebilir, karşılaştırılabilir ve karar açısından anlamlı bir ara ölçüttür. Bu bilinçli bir sınırlamadır (bölüm 11).</p>
+<p><strong>Kapsam:</strong> Kadıköy mahallelerine hizmet eden istasyonların tüm sorumluluk bölgesi modellenir (komşu ilçedeki mahalleler dahil), çünkü ekipler orayı da karşılamak zorunda. Sonuçlar Kadıköy için ayrıca raporlanır.</p>
+<h3>4.8 Deniz yoluyla takviye</h3>
+<p><strong>Literatür:</strong> Kara yolu tıkandığında deniz İstanbul için temel alternatif olarak görülüyor (Ozkapici vd. 2016). 2023 Kahramanmaraş depremlerinde yaralı tahliyesi ve yüzer hastane olarak gemiler kullanıldı. Öte yandan aynı depremlerde liman ve iskele arka alanlarındaki zemin oturmaları erişimi kısıtladı (ASCE saha raporu). AFAD'ın İstanbul tahliye planı Kadıköy ve Bostancı iskelelerini içeriyor.</p>
+<p><strong>Modelleme kararı:</strong> Deniz yolu ayrı bir kapasite değil, <strong>aynı 10 dış ekibin farklı bir giriş noktası</strong> olarak modellendi. Böylece "deniz yolu toplam kapasiteyi mi, yoksa dağılımı mı değiştiriyor?" sorusu temiz biçimde cevaplanabildi. Her iskele %30 olasılıkla kullanılamaz (2023'teki iskele hasarlarından esinlenen bir varsayım; Kadıköy ve Bostancı iskeleleri için hasar verisi yok). Kapalı iskelenin ekipleri diğerine, ikisi de kapalıysa karayoluna yönlenir.</p>
+<h3>4.9 Tsunami</h3>
+<p><strong>Su basma alanı.</strong> İBB–ODTÜ raporundaki taşkın haritaları yalnızca resim olarak var; ama mahalle bazında su basma alanı, ortalama ve maksimum derinlik tabloları var. Dalga dinamiği modeli kurmak yerine bu tablolara <strong>kalibre edilmiş bir küvet yaklaşımı</strong> seçildi:</p>
+<ol>
+<li>Copernicus 30 m yükseklik modelinde her kara pikseli için denizden o piksele ulaşmak için aşılması gereken en yüksek kot hesaplanır (öncelikli taşkın, priority-flood).</li>
+<li>Her etkilenen mahalle için su seviyesi, taşkın alanı İBB'nin verdiği alana <strong>eşit</strong> olacak şekilde seçilir.</li>
+<li>Derinlikler mahallenin İBB ortalama derinliğine ölçeklenir.</li>
+</ol>
+<p>Neden bu yaklaşım? Dalga modeli için gereken batimetri ve kaynak parametreleri elimizde yoktu; buna karşılık mahalle düzeyinde güvenilir kalibrasyon hedefleri vardı. Sonuç mahalle düzeyinde İBB'ye uyuyor, sokak ölçeğinde kesin değil.</p>
+<p><strong>Yol ve iskele.</strong> Taşkındaki yollara (yol parçasının taşkın alanı içindeki uzunluğu kadar) derinliğe bağlı log-normal bir kapanma olasılığı eklenir (medyan 1 m, β = 0,5). Yöntem Williams vd. (2020) yol tsunami kırılganlık çalışmasından (Tohoku ve Illapel saha verisi) alındı. İskeleler için medyan 2 m (β = 0,6); bu olasılık depremden kaynaklanan %30'luk payla birleştirilir.</p>
+<p><strong>Bina hasarı.</strong> İBB'nin mahalle bazında "suyla temas eden bina" sayıları (Kadıköy PIN 751, LSBC 1.222, LSY 1.374; Zeytinburnu 22 / 122 / 142) kullanılır. Her binaya mahallenin derinlik dağılımından bir derinlik atanır ve log-normal kırılganlık eğrileriyle yıkılma ve ağır hasar olasılıkları hesaplanır. Depremde zaten ağır hasar görmüş binalar düşülür (çift sayım olmaz). Eğrilerin biçimi literatürle uyumludur: betonarme ve 2 kattan yüksek binalar belirgin şekilde daha dayanıklıdır (Suppasri vd. 2013) ve Kadıköy binalarının %63'ü 5 kat ve üstüdür. Sayısal değerler kaynaktan doğrulanamadığı için üç düzeyde çalıştırıldı:</p>
+<table>
+<thead>
+<tr>
+<th>Kırılganlık</th>
+<th>Yıkılma medyan derinliği</th>
+<th>Ağır hasar medyan derinliği</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Düşük</td>
+<td>9 m</td>
+<td>4 m</td>
+</tr>
+<tr>
+<td>Orta</td>
+<td>6 m</td>
+<td>2,5 m</td>
+</tr>
+<tr>
+<td>Yüksek</td>
+<td>4 m</td>
+<td>1,5 m</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>5. Parametreler ve literatür kullanımı</h2>
+<h3>5.1 Yaklaşım</h3>
+<p>Projenin bir aşamasında tüm fiziksel ve davranışsal parametreler kodun içinden çıkarılıp tek bir tabloya (<code>data/parametreler.csv</code>) taşındı. Her parametre için şu sorular soruldu:</p>
+<ol>
+<li>Değer nereden geliyor?</li>
+<li>Literatürde karşılığı var mı?</li>
+<li>Gerçek veri yoksa bu açıkça varsayım olarak belirtildi mi?</li>
+<li>Düşük, orta ve yüksek değer ne, ve hangi yön kötümser?</li>
+<li>Sonuç bu değer değiştiğinde nasıl etkileniyor?</li>
+</ol>
+<p>Her parametre dört kaynak türünden birine ayrıldı:</p>
+<table>
+<thead>
+<tr>
+<th>Tür</th>
+<th>Anlamı</th>
+<th>Sayı</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>veri</td>
+<td>Değer doğrudan veriden hesaplandı</td>
+<td>4</td>
+</tr>
+<tr>
+<td>literatür</td>
+<td>Değer yayımlanmış bir çalışmadan ya da saha raporundan</td>
+<td>7</td>
+</tr>
+<tr>
+<td>literatür yöntemi</td>
+<td>Yöntem literatürden, sayısal değer varsayım</td>
+<td>8</td>
+</tr>
+<tr>
+<td>varsayım</td>
+<td>Kaynak bulunamadı; gerekçesiyle birlikte varsayım</td>
+<td>18</td>
+</tr>
+</tbody>
+</table>
+<p>Toplam 37 model parametresi. Ayrıca 4 doğrulama test parametresi var (normal koşulda etkisiz). Scriptler değerleri tablodan okur; kodu değiştirmeden herhangi bir parametre ya da tümü birlikte kötümser/iyimser uca çekilebilir.</p>
+<h3>5.2 Literatürün modeli değiştirdiği yerler</h3>
+<table>
+<thead>
+<tr>
+<th>Parametre</th>
+<th>Önceki</th>
+<th>Şimdiki</th>
+<th>Kaynak ve gerekçe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Günlük fiilî çalışma</td>
+<td>24 saat (kesintisiz)</td>
+<td><strong>18 saat</strong> (12–24)</td>
+<td>2023'te 24/7 için tasarlanmış Ürdün ağır kurtarma ekibi gece durdurmalar nedeniyle fiilen 12–14 saat/gün çalıştı; INSARAG ağır ekipleri 2 × 12 saat vardiya kullanıyor</td>
+</tr>
+<tr>
+<td>Bina cephe aralığı</td>
+<td>12 m</td>
+<td><strong>34 m</strong> (20–45)</td>
+<td>İBB bina sayısı / OSM yol uzunluğu (veri); eski değer enkaz kapanmalarını ~3 kat abartıyordu</td>
+</tr>
+<tr>
+<td>Bina başına kurtarma süresi</td>
+<td>—</td>
+<td><strong>6 saat</strong> (3–12)</td>
+<td>Tek kurtarma 5–18 saat (İngiltere ve Kanada ekipleri, 2023); Marmara 1999 ortalama mahsur kalma 6,7 ± 5,7 saat; Haiti 2010 medyan çıkarma 2,1 gün</td>
+</tr>
+<tr>
+<td>Çok ağır hasarlıda kurtarma payı</td>
+<td>—</td>
+<td><strong>%90</strong> (70–100)</td>
+<td>Coburn–Spence: çöken binada sakinlerin ~%74'ü mahsur kalır</td>
+</tr>
+<tr>
+<td>İzinli personel katılımı</td>
+<td>—</td>
+<td><strong>×2</strong> (1,5–3)</td>
+<td>Japonya 2011: bir belediyenin itfaiye personelinin %83'ü depremden etkilendi; personelin kendi aile ve konut sorunları katılımı azaltır</td>
+</tr>
+<tr>
+<td>Dış takviye zamanı</td>
+<td>—</td>
+<td><strong>24 saat</strong> (12–48)</td>
+<td>INSARAG 2023 Türkiye: ekipler saatler içinde mobilize oldu, bölgeye varış 1–2 gün</td>
+</tr>
+<tr>
+<td>Enkaz yol kapatma</td>
+<td>Yol sınıfı tablosu (varsayım)</td>
+<td><strong>Yayılma modeli</strong>: r ~ log-normal (medyan 0,72), ön cephe payı 0,55</td>
+<td>Korkmazyürek vd. 2025: Elbistan 2023, 176 yıkılmış binada ön cephe enkaz mesafesi</td>
+</tr>
+<tr>
+<td>Sıvılaşmada yol hasarı</td>
+<td>— (boru hasarı vekili)</td>
+<td>Hazus kalıcı zemin deformasyonu eğrileri; yanal yayılma İBB raporundan</td>
+<td>Hazus Teknik Kılavuzu; değerler Geosciences 2024, 14(11):312 ile teyit; İBB/OYO 2007 Tablo 8.4.4.1</td>
+</tr>
+<tr>
+<td>Tsunami yol kırılganlığı</td>
+<td>—</td>
+<td>log-normal, medyan 1 m</td>
+<td>Williams vd. 2020</td>
+</tr>
+<tr>
+<td>Tsunami bina kırılganlığı</td>
+<td>—</td>
+<td>log-normal, üç düzey</td>
+<td>Biçim Suppasri vd. 2013; değerler varsayım</td>
+</tr>
+</tbody>
+</table>
+<h3>5.3 Kaynak bulunamayan başlıca varsayımlar</h3>
+<p>Araç hızları, tünel hasarı, zemin katsayısı, acil yol etkisinin büyüklüğü, erişim yarıçapı, grup/müfreze kaynak oranı, yangın araçlarının kurtarma payı, ekip büyüklüğü, ağır hasarlıda kurtarma payı, kurtarma süresinin değişkenliği, izinli personelin geliş saati, ilçeye ayrılan dış ekip sayısı, enkaz üzerinde yürüme hızı, bina çekme mesafesi, ana yol tıkanması, belediye ekibinin katılım oranı ve çıkış saati. Bunların hepsi duyarlılık analizine girdi; hangilerinin sonucu gerçekten etkilediği bölüm 6'da.</p>
+<hr />
+<h2>6. Belirsizlik analizi</h2>
+<h3>6.1 Duyarlılık analizi</h3>
+<p><strong>Yöntem:</strong> Her parametre sırayla düşük ve yüksek değerine çekildi, diğerleri orta değerde tutuldu (tek seferde bir faktör). Ayrıca tüm parametreler birlikte kötümser ve iyimser uca çekildi. Tüm koşular aynı rastgele tohumla yapıldı (ortak rastgele sayılar); böylece farklar yalnızca parametreden kaynaklanır.</p>
+<p><strong>Neden tek seferde bir faktör?</strong> 37 parametre için hangi varsayımın sonucu belirlediğini şeffaf biçimde göstermek amaçtı; varyans tabanlı küresel yöntemler (ör. Sobol) çok daha fazla model koşusu gerektirir ve bu aşamada sıralama bilgisi yeterliydi. Etkileşimler kısmen "tümü kötümser / tümü iyimser" koşularıyla yakalandı.</p>
+<p><img alt="Duyarlılık analizi (tornado)" src="examples/duyarlilik_tornado.png" /></p>
+<p><strong>Çok ağır hasarlılara 72 saatte ulaşma</strong> (Kadıköy; izinli personel + en ağır önce; orta değer %84; tümü kötümser %16,5, tümü iyimser %100):</p>
+<table>
+<thead>
+<tr>
+<th>Parametre</th>
+<th>Düşük değerde</th>
+<th>Yüksek değerde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bina başına kurtarma süresi (3 / 6 / 12 sa)</td>
+<td>%100</td>
+<td>%43</td>
+</tr>
+<tr>
+<td>Günlük fiilî çalışma (12 / 18 / 24 sa)</td>
+<td>%56</td>
+<td>%99</td>
+</tr>
+<tr>
+<td>İzinli personel katılımı (×1,5 / ×2 / ×3)</td>
+<td>%62</td>
+<td>%100</td>
+</tr>
+<tr>
+<td>Çok ağır hasarlıda kurtarma payı (%70 / %90 / %100)</td>
+<td>%99</td>
+<td>%73</td>
+</tr>
+<tr>
+<td>Ekip büyüklüğü (4 / 5 / 6 kişi)</td>
+<td>%93</td>
+<td>%69</td>
+</tr>
+<tr>
+<td>Yangın araçlarının kurtarma payı (%30 / %50 / %70)</td>
+<td>%74</td>
+<td>%84</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Çıkarımlar:</strong></p>
+<ul>
+<li>Sonucu <strong>kurtarma süresi, çalışma saati ve izinli personel</strong> belirliyor. Üçü de literatüre dayanıyor ama aralıkları geniş. Belirsizliği en çok azaltacak veri: 2023 depremindeki bina başına ekip-saat ve ekiplerin fiilî çalışma düzeni.</li>
+<li><strong>Yol parametreleri</strong> saatlik dağıtım sonucunu neredeyse hiç etkilemiyor (±1 puan).</li>
+<li><strong>Dakika ölçeğindeki erişimde</strong> en etkili parametre araç hızı: toplanma alanlarına p90 süresi düşük hızda 7,2 dk, yüksek hızda 3,3 dk (orta 4,3). İkinci sırada ana arter tıkanması (6,3 dk). Enkaz yayılma parametrelerinin etkisi ±0,2 dk.</li>
+<li>Zeytinburnu'nda sıralama aynı; ama tümü iyimser uçta bile sonuç %60'ta kalıyor (bölüm 9).</li>
+</ul>
+<h3>6.2 Monte Carlo yakınsaması</h3>
+<p><strong>Soru:</strong> Simülasyon sayısı arttıkça sonuçlar kararlı hale geliyor mu? İlk sürümdeki 300 senaryo yeterli mi?</p>
+<p><strong>Yöntem:</strong> Tek bir 5.000'lik zincir koşuldu ve N = 300, 500, 1.000, 2.000, 5.000 için ilk N senaryo değerlendirildi (iç içe örnekler: yakınsama eğrisi). Ayrıca 5.000 senaryo N büyüklüğünde <strong>ayrık gruplara</strong> bölündü (ör. 16 × 300); gruplar arası fark, o N'de tahminin gerçekte ne kadar oynadığını gösterir. Güven aralıkları: ortalama için merkezi limit teoremi, medyan için yeniden örnekleme, olasılıklar için Wilson aralığı; en kötü durum için VaR95 ve CVaR95.</p>
+<p><img alt="Monte Carlo yakınsaması" src="examples/monte_carlo_yakinsama.png" /></p>
+<p><strong>Sonuçlar:</strong></p>
+<ul>
+<li><strong>Ortalama ve medyan 300'de zaten kararlı:</strong> toplanma alanlarına ortalama ulaşım 4,040 dk (N = 300) ile 4,039 dk (N = 5.000); fark üçüncü ondalıkta.</li>
+<li><strong>Nadir olaylar ve en kötü durum 300'de güvenilir değil:</strong> 16 bağımsız 300'lük grupta ulaşılamama olasılığı %0,002 ile %0,027 arasında (10 kattan fazla fark). 1.000'de bu aralık %0,010–0,023'e daralıyor. 300 senaryoda 2 toplanma alanının harita rengi 5.000'lik sonuçtan farklı; daha büyük N'de yalnızca sınırdaki 1 alan.</li>
+<li><strong>Karar:</strong> rota analizinin varsayılan senaryo sayısı 300'den <strong>1.000</strong>'e çıkarıldı (5.000 senaryo ~1 dk sürüyor, yani maliyet düşük).</li>
+<li><strong>Dağıtım simülasyonu:</strong> 100 tekrarlık tahmin (%83,8) 2.000 tekrarın sonucundan (%84,2) yarım puan farklı. Senaryolar arası farklar (ör. nöbetçi %41 ↔ izinli %84) bu belirsizliğin çok üzerinde; bu yüzden karşılaştırmalar için 100–300 tekrar yeterli, en kötü %5 raporlanacaksa en az 1.000 tekrar gerekli.</li>
+</ul>
+<hr />
+<h2>7. Model doğrulaması</h2>
+<p>Kadıköy için deprem sonrası gözlenmiş yol kapanması ya da kurtarma verisi yok; doğrudan "tahmin ile gerçek" karşılaştırması mümkün değil. Model değerlendirme literatüründeki ayrıma uygun olarak üç tamamlayıcı kontrol ve Kadıköy'e özgü bir çalışmayla karşılaştırma yapıldı. Aynı kontroller Zeytinburnu için de çalıştırıldı (bölüm 9.6).</p>
+<p><img alt="Model doğrulaması" src="examples/model_dogrulama.png" /></p>
+<h3>7.1 A — Stres testleri</h3>
+<p>Model değişikliklere beklenen yönde ve makul büyüklükte tepki veriyor mu?</p>
+<table>
+<thead>
+<tr>
+<th>Değişiklik</th>
+<th>72 saatte ulaşma</th>
+<th>Medyan ilk ulaşma</th>
+<th>Alanlara p90</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Temel</td>
+<td>%83,2</td>
+<td>44,8 sa</td>
+<td>4,25 dk</td>
+</tr>
+<tr>
+<td>Yol kapanması +5 puan</td>
+<td>%83,3</td>
+<td>44,9 sa</td>
+<td>4,78 dk</td>
+</tr>
+<tr>
+<td>Ekip ×2</td>
+<td>%100</td>
+<td>21,4 sa</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Ekip ×0,5</td>
+<td>%40,0</td>
+<td>92,4 sa</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Kurtarma süresi 3 sa</td>
+<td>%100</td>
+<td>23,9 sa</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Kurtarma süresi 9 sa</td>
+<td>%55,5</td>
+<td>65,7 sa</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Tüm tepkiler beklenen yönde. Medyan ilk ulaşmanın kurtarma süresine esnekliği ≈ 0,93: sistem kapasite sınırlı. Yol kapanmalarındaki artış yalnızca dakika ölçeğini etkiliyor (esneklik ≈ 0).</li>
+<li><strong>İç tutarlılık:</strong> ekip sayısını yarıya indirmek ile kurtarma süresini iki katına çıkarmak kapasiteyi aynı oranda düşürür; model ikisinde de yakın sonuç veriyor (%40 ve %43). Küçük fark, daha az ekibin binalar arasında daha uzun yol gitmesinden kaynaklanıyor.</li>
+</ul>
+<h3>7.2 B — Kapanma mekanizması senaryoları</h3>
+<p>Aynı depremde kapanmaların nasıl oluştuğu ne kadar fark yaratıyor? Mekanizmalar literatürden alındı: rastgele arıza ve hedefli saldırı ayrımı (Albert, Jeong ve Barabási 2000), hasarın mekânsal korelasyonu (Jayaram ve Baker 2009).</p>
+<table>
+<thead>
+<tr>
+<th>Senaryo</th>
+<th>Alanlara p90 ort.</th>
+<th>p90 &gt; 7 dk alan</th>
+<th>Ulaşılamama</th>
+<th>72 saatte ulaşma</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Normal yol ağı (kapanma yok)</td>
+<td>3,94 dk</td>
+<td>%10,1</td>
+<td>%0</td>
+<td>%84,9</td>
+</tr>
+<tr>
+<td><strong>Model: risk bazlı kapanma</strong></td>
+<td>4,25 dk</td>
+<td>%12,3</td>
+<td>%0,02</td>
+<td>%83,2</td>
+</tr>
+<tr>
+<td>Rastgele kapanma (aynı beklenen sayı)</td>
+<td>4,31 dk</td>
+<td>%13,8</td>
+<td>%0,00</td>
+<td>%83,4</td>
+</tr>
+<tr>
+<td>Mahalle bazında kümelenmiş hasar</td>
+<td>4,27 dk</td>
+<td>%13,0</td>
+<td>%0,10</td>
+<td>%85,0</td>
+</tr>
+<tr>
+<td>Kritik yolların kapanması</td>
+<td>5,99 dk</td>
+<td>%31,9</td>
+<td>%0</td>
+<td>%85,2</td>
+</tr>
+<tr>
+<td>Yüksek hasar (bina hasarı ×2)</td>
+<td>4,42 dk</td>
+<td>%15,2</td>
+<td>%0,06</td>
+<td>%39,2</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Dakika ölçeğinde kapanmaların sayısı değil, hangi yolların kapandığı önemli.</strong> Aynı sayıda yol kapandığında kritik yolların kapanması kötü durum süresini 4,3'ten 6,0 dakikaya çıkarıyor.</li>
+<li><strong>Kümelenmiş hasar ortalamayı değil kuyruğu değiştiriyor:</strong> ulaşılamama olasılığı 6 kat artıyor. Bu, bağımsızlık varsayımının en kötü durumu hafife alabileceğini gösteriyor.</li>
+<li><strong>Saatlik dağıtımı hasar düzeyi belirliyor:</strong> tüm kapanma senaryoları %83–85 arasında; bina hasarı iki katına çıkınca %39.</li>
+</ul>
+<h3>7.3 C — Gerçek olaylarla örüntü kontrolü</h3>
+<p>Örüntü odaklı doğrulama (Grimm vd. 2005): model, başka depremlerde gözlenen örüntüleri, o yerin hasar düzeyi verildiğinde üretebiliyor mu?</p>
+<ul>
+<li><strong>Kobe 1995 (Ieda vd.):</strong> yol tıkanmasını yıkılma oranı ve yol genişliği belirledi; en ağır bölgelerde sokak bağlantılarının yaklaşık yarısı tıkalıydı. Model aynı örüntüyü üretiyor: ağır hasarlı bir bölgede (%20–30 yıkılma) ara sokaklarda %40–54 tıkanma; %30 yıkılmada ara sokak / mahalle yolu / cadde / arter %54 / %40 / %29 / %17.</li>
+<li><strong>Antakya 2023 (Awan vd. 2024):</strong> olay noktalarının %80'inde acil durum rotası değişti. Kadıköy ağında model %80'e yaklaşık %4 yıkılma oranında ulaşıyor; Hatay il genelinde yıkılan bina oranı ~%6,7. Zeytinburnu ağında hasar ×2 (%6,4 yıkılma) ile %82. Model yüksek hasarda kapanmaları hafife almıyor, varsa biraz abartıyor.</li>
+<li>
+<p><strong>Kurtarma zamanlaması:</strong> model (izinli personel) çok ağır hasarlı binalara medyan 44 saatte ulaşıyor; Haiti 2010'da kurtarılanların medyan çıkarılma süresi 50 saat. Aynı büyüklük sırasında. Ancak ilk 24 saatte model literatürün çok gerisinde (%27'ye karşı %89), çünkü erken kurtarmaların çoğunu komşular yapıyor ve model yalnızca itfaiye ekiplerini içeriyor.</p>
+</li>
+<li>
+<p><strong>Fikirtepe (Byun ve D'Ayala 2022):</strong> Kadıköy'ün Fikirtepe bölgesi için yapılan yol tıkanması çalışmasında yola 16 m'den yakın, tamamen yıkılan bir bina yolu 0,625 olasılıkla tam kapatıyor (kural tabanlı varsayım). Aynı bölgede modelin bina başına kapatma olasılığı ara yollarda 0,36 (ara sokak 0,45, mahalle yolu 0,38). Fark büyük ölçüde enkazın yalnızca ~%55'inin sokağa yıkılmasından geliyor; Byun ve D'Ayala'da yön ayrımı yok. Onların sonuç metrikleri (çok haftalık toparlanma ufkunda dayanıklılık kaybı) 72 saatlik metriklerle doğrudan karşılaştırılamadığı için yalnızca kapatma kuralı karşılaştırıldı.</p>
+</li>
+</ul>
+<h3>7.4 Doğrulamanın sonucu</h3>
+<ul>
+<li><strong>Güvenilen:</strong> modelin değişikliklere tepkisi beklenen yönde ve iç tutarlı; senaryolar arası karşılaştırmalar model belirsizliğinin çok üzerinde; yol tıkanma mekanizması gerçek depremlerdeki örüntüleri ve büyüklükleri üretiyor.</li>
+<li><strong>Dikkat edilmesi gereken:</strong> mutlak değerler (ör. "%84") kurtarma süresi, çalışma saati ve ekip sayısı varsayımlarına çok duyarlı; ilk 24 saat kötümser.</li>
+</ul>
+<hr />
+<h2>8. Bulgular ve bulguların nasıl seçildiği</h2>
+<h3>8.1 Seçim ölçütleri</h3>
+<p>Modelin ürettiği yüzlerce sayı arasından raporlanacak bulgular üç ölçütle seçildi:</p>
+<ol>
+<li><strong>Karar değeri:</strong> Bir planlamacının yapabileceği bir şeyi (öncelik kuralı, personel çağırma, ekip konuşlandırma, iskele kullanımı) değiştiriyor mu?</li>
+<li><strong>Belirsizliğe dayanıklılık:</strong> Fark, Monte Carlo güven aralıklarının ve duyarlılık analizindeki oynamanın üzerinde mi? Örneğin nöbetçi ↔ izinli personel farkı (%41 ↔ %84) güven aralığının (±1,8 puan) çok üzerinde, bu yüzden raporlandı.</li>
+<li><strong>Karşılaştırma önceliği:</strong> Mutlak değerler varsayımlara duyarlı olduğundan bulgular mümkün olduğunca <strong>senaryolar arası karşılaştırma</strong> olarak ifade edildi.</li>
+</ol>
+<h3>8.2 Yol ağı ve erişilebilirlik</h3>
+<p><img alt="Mahalle özeti" src="docs/img/sonuc_mahalle_ozeti.png" /></p>
+<ul>
+<li>138 doğrulanmış toplanma alanının <strong>tamamına</strong> itfaiye kötü durumda (p90) bile 10 dakika içinde ulaşabiliyor; ortalama ~4 dk, en kötü %5 senaryoda en kötü alan ~9 dk.</li>
+<li><strong>23 Nisan Parkı (Zühtüpaşa)</strong> en kırılgan alan: senaryoların %1,2'sinde araçla 100 m içine ulaşılamıyor; iki erişim sokağının ikisi de dar ve yüksek riskli.</li>
+<li><strong>Bostancı ve Kozyatağı</strong> en uzak bölgeler (normal koşulda ~7 dk).</li>
+</ul>
+<p><img alt="Toplanma alanlarına erişim" src="docs/img/sonuc_toplanma_erisim.png" /></p>
+<h3>8.3 Kapasite ve dağıtım</h3>
+<p>Kadıköy'deki çok ağır hasarlı binaların ilk 72 saatte ilk ekibin ulaştığı payı:</p>
+<table>
+<thead>
+<tr>
+<th>Kapasite</th>
+<th>En yakın önce</th>
+<th>En ağır hasarlı önce</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Yalnız nöbetçi vardiya</td>
+<td>%25</td>
+<td>%41</td>
+</tr>
+<tr>
+<td>+ izinli personel (6. saat)</td>
+<td>%48</td>
+<td><strong>%84</strong></td>
+</tr>
+<tr>
+<td>+ 10 dış ekip (24. saat)</td>
+<td>%66</td>
+<td>%100</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Dağıtım eğrileri" src="examples/kadikoy_dagitim_egrileri.png" /></p>
+<ul>
+<li><strong>Öncelik kuralı tek başına çok etkili:</strong> çok ağır hasarlılara öncelik vermek, toplam ilerlemeyi düşürmeden bu binalarda kapsamayı %25'ten %41'e çıkarıyor.</li>
+<li><strong>En büyük kaldıraç izinli personelin hızlı çağrılması:</strong> dış yardım olmadan çok ağır hasarlıların ~%84'üne 72 saatte ulaşılabiliyor.</li>
+<li><strong>Bedeli:</strong> öncelik kuralı ağır hasarlı binaları bekletiyor (72 saatte %0–19). Hangi kuralın daha çok can kurtaracağı hayatta kalma eğrisine bağlı ve model bunu içermiyor.</li>
+<li><strong>Mekânsal eşitsizlik:</strong> istasyona uzak Bostancı ve Kozyatağı'nda medyan ilk ulaşma ~74–76 saat (72 saatte %34–36), istasyona yakın Göztepe ve Osmanağa'da ~18 saat.</li>
+<li><strong>Deniz yolu toplamı değil dağılımı değiştiriyor:</strong> Bostancı 60 → 38 saat, Kozyatağı 57 → 46, Suadiye 47 → 39; buna karşılık istasyonlara yakın mahalleler biraz geç kalıyor. Değerli olan Bostancı iskelesi.</li>
+</ul>
+<h3>8.4 Tsunami</h3>
+<p><img alt="Tsunami karşılaştırması" src="docs/img/sonuc_tsunami_karsilastirma.png" /></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>İzinli personel</th>
+<th>+ 10 dış ekip</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tsunami yok</td>
+<td>%84</td>
+<td>%100</td>
+</tr>
+<tr>
+<td>PIN</td>
+<td>%76</td>
+<td>%98</td>
+</tr>
+<tr>
+<td>LSBC</td>
+<td>%62</td>
+<td>%87</td>
+</tr>
+<tr>
+<td>LSY</td>
+<td><strong>%47</strong> (%65 – %33)</td>
+<td>%67 (%91 – %46)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Tsunami ~1,6–2,3 km²'yi su altında bırakıyor; taşkında 12–19 km yol var ve 9–16 km'nin kapanması bekleniyor.</li>
+<li><strong>Yalnızca yol etkisi dağıtım sonucunu değiştirmiyor</strong> (%84 → %84); asıl etki bina hasarından geliyor. LSY'de beklenen tsunami yıkılması orta kırılganlıkta 163 bina (61–333).</li>
+<li><strong>Deniz takviyesinin avantajı kayboluyor:</strong> Bostancı iskelesinin kullanılamama olasılığı tsunamide %92–97'ye çıkıyor.</li>
+<li>Tsunamide yıkılan binalara ilk 72 saatte ulaşma yalnızca %13; hasar en düşük kapasiteli Erenköy istasyonunun bölgesine düşüyor.</li>
+</ul>
+<hr />
+<h2>9. İkinci ilçe: Zeytinburnu</h2>
+<h3>9.1 Neden Zeytinburnu ve ne değişti?</h3>
+<p>Projenin prototipi Zeytinburnu için yapılmıştı (bölüm 2, aşama 0). Kadıköy modeli olgunlaştıktan sonra aynı model, kod değiştirmeden ikinci bir ilçeye uygulanabilsin diye ilçeden bağımsız hale getirildi: bütün scriptler ilçeyi <code>src/ilce.py</code>'den okuyor, ilçeye özgü girdiler (toplanma alanı kaynağı, deniz giriş noktaları, tsunami tablosu, sıvılaşma haritası, bina cephe oranı, belediye ekibi) tek bir sözlükte. Kadıköy çıktıları bu değişiklikten sonra birebir aynı üretildi.</p>
+<p>Zeytinburnu iki açıdan iyi bir karşılaştırma: Avrupa yakasında, Kadıköy'den çok daha yüksek hasar beklenen bir ilçe; ve İBB'nin sıvılaşma haritası olan bir bölgede. Zeytinburnu için yapılan literatür taraması üç ekleme getirdi:</p>
+<ol>
+<li><strong>Zemin sıvılaşması</strong> (İBB mikrobölgeleme haritası),</li>
+<li><strong>İlk saatlerde ana arterlerin sivil trafikle tıkanması</strong> (Kobe 1995 ve Kahramanmaraş 2023 gözlemleri),</li>
+<li><strong>Enkaz yayılma modeli</strong> (Elbistan 2023 ölçümleri; iki ilçeye de uygulandı, bölüm 4.3).</li>
+</ol>
+<p>Ayrıca kapasitenin çok yetersiz çıkması üzerine belediye arama kurtarma ekibi (ZAK) ayrı bir senaryo olarak eklendi.</p>
+<h3>9.2 İlçeye özgü veri</h3>
+<table>
+<thead>
+<tr>
+<th>Girdi</th>
+<th>Kaynak ve işleme</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Toplanma alanları</td>
+<td>Zeytinburnu Belediyesi afet portalı (33 alan, sayfalı liste otomatik okundu). 20'si OSM/İBB nesneleriyle ya da elle konumlandırıldı, <strong>17'si doğrulandı</strong>; 13'ü konumlandırılamadı.</td>
+</tr>
+<tr>
+<td>Tsunami</td>
+<td>İBB–ODTÜ Marmara kıyıları raporu, Zeytinburnu bölümü (Kazlıçeşme, Sümer, Veliefendi). PIN satırları rapordaki PIN/YAN birleşik senaryosu. Bir tablodaki kaymış alan sütunu kaynak notunda düzeltildi.</td>
+</tr>
+<tr>
+<td>Deniz giriş noktaları</td>
+<td>Zeytinburnu Limanı ve Bakırköy İDO iskelesi (OSM).</td>
+</tr>
+<tr>
+<td>Sıvılaşma</td>
+<td>İBB/OYO (2007) Avrupa Yakası Güneyi Mikrobölgeleme Raporu, Şekil 8.2.2.1 (aşağıda).</td>
+</tr>
+<tr>
+<td>Belediye ekibi</td>
+<td>ZAK: 40 kişilik orta seviye + 32 kişilik hafif seviye ekip; merkez konumu belediye portalından.</td>
+</tr>
+</tbody>
+</table>
+<h3>9.3 Sıvılaşma haritasının sayısallaştırılması</h3>
+<p>Rapordaki sıvılaşma tehlike haritası (250 m grid; AL: PL &gt; 15, BL: 5 ≤ PL ≤ 15, CL: PL &lt; 5) yalnızca görsel olarak yayımlanmış. <code>src/00c_sivilasma_haritasi.py</code> şu adımlarla poligon üretiyor:</p>
+<ol>
+<li>PDF sayfası 6 kat ölçekte işleniyor (~8 m/piksel).</li>
+<li>Haritadaki dört koordinat kesişimi (41°00'K × 28°40'/45'/50'/55'D) ile UTM 35K'ye benzerlik dönüşümü; artık hata 16,3 m.</li>
+<li>OSM ilçe sınırlarıyla kenar hizalaması (chamfer eşleştirme): 46 m doğu, 69 m güney kayma düzeltildi.</li>
+<li>Renk uzayında sınıflandırma ve poligonlaştırma. Haritanın tamamında AL 9,7 km², BL 14,9 km², CL 6,0 km².</li>
+</ol>
+<p><strong>Bulgu:</strong> Zeytinburnu'nun içinde AL hücresi neredeyse yok (tek yol parçası); ~150 yol parçası (~9 km) BL hücresinde. Yoğun AL şeridi doğudaki Fatih kıyısında (Yedikule–Samatya). Basında yer alan "Zeytinburnu'nun büyük kısmı sıvılaşabilir" ifadesi İBB'nin grid haritasıyla desteklenmiyor. BL'deki yollarda sıvılaşma kaynaklı kapanma olasılığı ortalama %5 (en fazla %10), AL parçasında %30.</p>
+<p><strong>Yol hasarına geçiş:</strong> Yanal yayılma raporun Tablo 8.4.4.1'inden (AL 0,30–1,19 m, ort. 0,75; BL 0,29–0,46 m, ort. 0,40; oturma 2–10 cm). Hazus kalıcı zemin deformasyonu eğrilerinin ağır/tam hasar medyanları (ana yol 60 in = 1,52 m, kent içi yol 24 in = 0,61 m; β 0,7) Hazus 5.1 kılavuzunun bir kopyasından alındı ve Geosciences 2024, 14(11):312 ile teyit edildi.</p>
+<h3>9.4 Erişilebilirlik ve kapasite</h3>
+<ul>
+<li><strong>Hasar düzeyi:</strong> 510 çok ağır ve 1.025 ağır hasarlı bina; 16.000 binanın %3,2'si çok ağır hasarlı (Kadıköy %0,8). Tahmini can kaybı 668 (Kadıköy 190). En riskli mahalleler Çırpıcı, Telsiz, Nuripaşa, Veliefendi, Gökalp.</li>
+<li><strong>Yollar:</strong> ilçe içi ortalama kapanma olasılığı %7,3 (Kadıköy %3,0).</li>
+<li><strong>Toplanma alanları:</strong> 17 doğrulanmış alanın tamamına itfaiye kötü durumda bile ≥%90 olasılıkla 10 dk içinde ulaşıyor; p90 ortalaması 3,3 dk, en kötü alan 6,0 dk. Mahallelere itfaiye medyan süresi 1,3–4,8 dk.</li>
+<li><strong>Kapasite:</strong> ilçede tek istasyon var. Zeytinburnu İtfaiyesi (müfreze, tahmini 2,5 ekip) 13 mahallenin 11'ine bakıyor; sorumluluk bölgesinde ~757 kurtarma gerektiren bina. Hepsine bir kez ulaşmak ~2.400 saat (~100 gün), 72 saatte %3.</li>
+</ul>
+<h3>9.5 Dağıtım simülasyonu</h3>
+<p>Çok ağır hasarlı binaların ilk 72 saatte ilk ekibin ulaştığı payı (100 tekrar):</p>
+<table>
+<thead>
+<tr>
+<th>Kapasite</th>
+<th>En yakın önce</th>
+<th>En ağır hasarlı önce</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Yalnız nöbetçi vardiya</td>
+<td>%4</td>
+<td>%6</td>
+</tr>
+<tr>
+<td>+ izinli personel (6. saat)</td>
+<td>%8</td>
+<td>%12</td>
+</tr>
+<tr>
+<td>+ 10 dış ekip (24. saat, karayolu)</td>
+<td>%12</td>
+<td>%19</td>
+</tr>
+<tr>
+<td>+ 10 dış ekip (24. saat, deniz)</td>
+<td>%17</td>
+<td><strong>%26</strong></td>
+</tr>
+<tr>
+<td>+ izinli + belediye ekibi (3. saat)</td>
+<td>%16</td>
+<td><strong>%24</strong></td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Zeytinburnu dağıtım eğrileri" src="examples/zeytinburnu_dagitim_egrileri.png" /></p>
+<ul>
+<li>Kadıköy'de %84 olan sonuç Zeytinburnu'nda <strong>%12</strong>. Çok ağır hasarlı binaların yarısına ilk ekibin ulaşması 240 saati aşıyor; yalnızca istasyonun yanındaki Gökalp'te 72 saatte %85.</li>
+<li><strong>Belediye ekibi</strong> dış yardım beklemeden sonucu ikiye katlıyor (%12 → %24); 24. saatte karayoluyla gelen 10 dış ekipten (%19) fazla, çünkü 21 saat erken sahada. Duyarlılığı: personel katılımı %40 / %80 ile %20 / %29; çıkış saati 1 / 6 ile %25 / %24; hafif ekip verimi %30 / %70 ile %23 / %26. Sonucu en çok kaç kişinin gelebildiği belirliyor.</li>
+<li><strong>Deniz yolu Zeytinburnu'nda karayolundan iyi</strong> (%19 → %26); Kadıköy'de fark yoktu. Tek istasyonun yükü çok ağır; denizden gelen ekipler o bölgeye girmeden işe başlıyor ve komşu istasyonlara düşen mahallelerde (Maltepe, Merkezefendi, Seyitnizam) ilk ulaşmayı 10 günün altına indiriyor.</li>
+<li><strong>Tsunami etkisi küçük:</strong> LSY'de beklenen yıkılma 17 bina (8–31), 72 saatlik sonuç %12 → %12. Kazlıçeşme'de ≤10 dk erişim %97'den %62'ye düşüyor; Zeytinburnu Limanı heyelan tsunamilerinde 5–6 m su altında ve deniz takviyesinin avantajı azalıyor (%26 → %24).</li>
+<li><strong>Duyarlılık:</strong> sıralama Kadıköy'le aynı (kurtarma süresi %23 / %6,5; izinli personel %10 / %18; çalışma saati %8 / %16), ama tümü iyimser uçta bile sonuç %60. Dakika ölçeğinde tümü kötümser uçta toplanma alanlarına p90 ortalaması 36 dk (Kadıköy 12,7): dar sokak ağı bazı alanları fiilen kopartıyor.</li>
+</ul>
+<h3>9.6 Doğrulama</h3>
+<ul>
+<li><strong>Stres testleri:</strong> ekip ×2 / ×0,5 ile %24 / %6; kurtarma süresi 3 / 9 saat ile %23 / %8. Sonuç ekip sayısıyla neredeyse doğrusal (esneklik ≈ 0,94–1,03); Kadıköy'deki doyma yok.</li>
+<li><strong>Kapanma senaryoları:</strong> kritik yollar kapanınca p90 3,3 → 5,0 dk ve <strong>alanların %5,9'u ulaşılamaz</strong> (Kadıköy %0); kümelenmiş hasarda ulaşılamama %0,5 (Kadıköy %0,1). Zeytinburnu ağı daha az yedekli.</li>
+<li><strong>Antakya örüntüsü:</strong> İBB hasarıyla rotaların %64'ü bozuluyor; hasar ×2'de (%6,4 yıkılma, Hatay il geneline yakın) %82, gözlenen %80'e çok yakın.</li>
+<li><strong>Zamanlama:</strong> ilk 24 saatte çok ağır hasarlı binaların yalnızca %4'üne ulaşılıyor; vatandaş ve mahalle ölçeğinde kurtarma kapasitesi belirleyici.</li>
+<li><strong>Monte Carlo yakınsaması:</strong> 2.000 tekrarda 72 saatlik sonuç %11,9 [11,8–12,0]; 100 tekrarlık ana tahminden (%12,3) yarım puan farklı. En kötü %5 tekrarda ~%8. Çok ağır hasarlı binaların ~%62'sine 10 günlük simülasyon ufkunda hiç ulaşılamıyor. Süreyi kısaltmak için tekrarlar paralel üretildi: ilk 700'ü ana rastgele akıştan, kalan 1.300'ü beş bağımsız akıştan.</li>
+</ul>
+<h3>9.7 İki ilçenin karşılaştırması</h3>
+<table>
+<thead>
+<tr>
+<th>Ölçü</th>
+<th>Kadıköy</th>
+<th>Zeytinburnu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Çok ağır hasarlı bina (oran)</td>
+<td>208 (%0,8)</td>
+<td>510 (%3,2)</td>
+</tr>
+<tr>
+<td>İlçe içi ortalama yol kapanma olasılığı</td>
+<td>%3,0</td>
+<td>%7,3</td>
+</tr>
+<tr>
+<td>Toplanma alanlarına p90 ortalaması</td>
+<td>4,3 dk</td>
+<td>3,3 dk</td>
+</tr>
+<tr>
+<td>Kritik yollar kapanınca ulaşılamayan alan</td>
+<td>%0</td>
+<td>%5,9</td>
+</tr>
+<tr>
+<td>İlçedeki istasyon (tahmini ekip)</td>
+<td>2 (~7,6)</td>
+<td>1 (2,5)</td>
+</tr>
+<tr>
+<td>72 saatte ulaşma (izinli + en ağır önce)</td>
+<td><strong>%84</strong></td>
+<td><strong>%12</strong></td>
+</tr>
+<tr>
+<td>+ 10 dış ekip (karayolu / deniz)</td>
+<td>%100 / %100</td>
+<td>%19 / %26</td>
+</tr>
+<tr>
+<td>+ belediye ekibi</td>
+<td>–</td>
+<td>%24</td>
+</tr>
+<tr>
+<td>LSY tsunamisinde 72 saatlik sonuç</td>
+<td>%84 → %47</td>
+<td>%12 → %12</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Sonuç:</strong> İki ilçede de yol erişimi dakikalar ölçeğinde iyi; asıl fark kapasitede. Zeytinburnu'nda 2,5 kat fazla çok ağır hasarlı bina üçte bir ekiple karşılanıyor ve dış yardımla belediye ekibi birlikte bile açığı kapatmıyor. Zeytinburnu için en değerli adımlar ekip sayısını artırmak (belediye ekibinin büyütülmesi, ikinci istasyon, deniz yoluyla erken takviye planı) ve mahalle ölçeğinde gönüllü kurtarma kapasitesi; Kadıköy için doğu Kadıköy ve tsunamiye hazırlık.</p>
+<hr />
+<h2>10. Yazılım ve karar destek paneli</h2>
+<ul>
+<li><strong>Yapı:</strong> <code>src/00</code>–<code>src/10</code> arası her adım ayrı bir script; hedef ilçe <code>src/ilce.py</code>'den (<code>DEPREM_ILCE</code> / <code>--ilce</code>); <code>tools/analiz_zinciri.py</code> bir ilçenin tüm analizlerini sırayla yeniden üretir; ara çıktılar <code>data/processed/</code> altında. Parametreler <code>src/parametreler.py</code> üzerinden tablodan okunur; ortam değişkenleriyle kod değiştirmeden değiştirilebilir.</li>
+<li><strong>Hesaplama:</strong> yol ağı scipy seyrek matrisine çevrilir; Dijkstra <code>scipy.sparse.csgraph</code> ile, en yakın düğüm eşleştirmesi <code>cKDTree</code> ile yapılır. 500 senaryoluk Monte Carlo panel içinde ~1 saniyede çalışır.</li>
+<li><strong>Panel (Streamlit):</strong> ilçe, mahalle ve senaryo seçimi, yol kapanma olasılığı haritası, istasyonlar, en kısa ve en güvenilir rotanın canlı karşılaştırması, erişilebilirlik tabloları, ekip dağıtım senaryoları ve "ya olursa?" hesaplayıcısı. 4 senaryo × 2 mahalle × 7 bölümden oluşan 56 kombinasyonda otomatik test edildi.</li>
+</ul>
+<p><img alt="Karar destek paneli" src="docs/img/dashboard_genel_bakis.png" /></p>
+<hr />
+<h2>11. Sınırlamalar</h2>
+<ul>
+<li><strong>Doğrulama dolaylı:</strong> iki ilçe için de gözlem verisi yok; karşılaştırmalarda ölçüler birebir aynı değil.</li>
+<li><strong>Parametreler:</strong> 37 parametrenin 18'i varsayım; sonucu en çok belirleyen üç parametre literatüre dayanıyor ama aralıkları geniş. Sonuçlar mutlak tahmin değil, senaryolar arası karşılaştırma için uygundur.</li>
+<li><strong>Tek deprem senaryosu:</strong> tüm analiz İBB'nin Mw 7,5 deterministik senaryosuna dayanıyor.</li>
+<li><strong>Bağımsız kapanmalar:</strong> kümelenmiş hasar en kötü durumu kötüleştiriyor (bölüm 7.2).</li>
+<li><strong>Dağıtım:</strong> hayatta kalma eğrisi yok; bir binaya tek ekip gider; yol açma çalışmaları ve zamanla açılan yollar yok; olay konumları bina değil, mahalledeki rastgele yol noktaları.</li>
+<li><strong>Kapasite:</strong> istasyon başına araç ve personel resmî değil; deprem sonrası yangınlar ayrı modellenmedi; vatandaşların ilk saatlerdeki kurtarması yok.</li>
+<li><strong>Tsunami:</strong> dalga dinamiği içermeyen küvet yaklaşımı; yüzey modeli (DSM) bina ve ağaç yüksekliklerini içeriyor; yalnızca hedef ilçenin kıyı mahalleleri için kalibrasyon verisi var (komşu ilçe kıyıları taşkınsız); bina kırılganlık değerleri varsayım; tahliye ve can kaybı modellenmedi.</li>
+<li><strong>Deniz:</strong> iskele hasar olasılığı varsayım; deniz ekiplerinin varış zamanı karayoluyla aynı alındı.</li>
+<li><strong>Veri:</strong> Kadıköy toplanma alanı listesi 2021 tarihli; Zeytinburnu'nda 33 alanın 13'ü konumlandırılamadı; 112 istasyonları açık veride yok.</li>
+<li><strong>Sıvılaşma:</strong> Kadıköy için sayısallaştırılmış harita yok (boru hasarı vekili). Zeytinburnu haritası 2007 tarihli bir rapor görselinden sayısallaştırıldı (~16 m konum hatası, 250 m grid); sıvılaşma olasılıkları varsayım; oturma ve altyapı hasarı ayrıca modellenmedi.</li>
+<li><strong>Belediye ekibi:</strong> katılım oranı, çıkış saati ve hafif ekip verimi varsayım; ekipman ve araç kısıtı yok.</li>
+</ul>
+<hr />
+<h2>12. Gelecek çalışmalar: literatüre dayalı deprem senaryo seti</h2>
+<p>En önemli sınırlamalardan biri tek bir deprem senaryosu kullanılması. Bu yüzden literatür tarandı. Verimizin kaynağı olan <strong>İBB–Kandilli 2019</strong> projesi ("İstanbul İli Olası Deprem Kayıp Tahminlerinin Güncellenmesi") Mw 7,5 deterministik senaryonun yanında 15 kırılma benzetimi ve 72, 475, 2.475 yıllık olasılıksal yer hareketleri için de hasar hesaplamış. Rapor, Mw 7,5 senaryosunu İstanbul'a yakın kırılmamış tüm fay parçalarının bir kerede kırıldığı bir "en kötü durum" olarak niteliyor ve hasar düzeyinin yaklaşık 250–300 yıllık tekrar periyoduna karşılık geldiğini belirtiyor.</p>
+<p>İstanbul geneli çok ağır hasarlı bina sayıları:</p>
+<table>
+<thead>
+<tr>
+<th>Senaryo</th>
+<th>Çok ağır</th>
+<th>Mw 7,5'e göre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>En hafif benzetim (Mw 6,4)</td>
+<td>1.331</td>
+<td>×0,1</td>
+</tr>
+<tr>
+<td>72 yıllık yer hareketi</td>
+<td>4.728</td>
+<td>×0,35</td>
+</tr>
+<tr>
+<td><strong>Mw 7,5 deterministik (mevcut model)</strong></td>
+<td><strong>13.495</strong></td>
+<td><strong>×1</strong></td>
+</tr>
+<tr>
+<td>Benzetimlerin ortalaması</td>
+<td>21.221</td>
+<td>×1,6</td>
+</tr>
+<tr>
+<td>En kötü benzetim (Mw 7,25, doğudan batıya)</td>
+<td>46.520</td>
+<td>×3,4</td>
+</tr>
+<tr>
+<td>475 yıllık yer hareketi</td>
+<td>57.468</td>
+<td>×4,3</td>
+</tr>
+</tbody>
+</table>
+<p>Önemli bir bulgu: aynı büyüklükteki (Mw 7,25) sentetik kırılmalar, kırılmanın konumuna ve yönüne göre 7,5 senaryosunun 0,2 ile 3,4 katı arasında hasar veriyor; yani büyüklük tek başına belirleyici değil. JICA (2002) çalışmasında da Mw 7,7 (tüm fayın kırılması) senaryosu Mw 7,5'ten yalnızca %16 daha fazla ağır hasar veriyor. Olasılık çalışmalarına göre İstanbul'da 30 yılda M &gt; 7,3 deprem olasılığı %35, zamana bağlılık ve gerilme aktarımıyla %47 (Murru vd. 2016).</p>
+<p><strong>Önerilen aktarım yöntemi:</strong> Raporda bu senaryoların ilçe bazında ayrı sayıları yok. Her mahallenin elimizdeki beş kademeli hasar dağılımından o mahallenin kırılganlığı tahmin edilip, her senaryo için İstanbul genelindeki dört hasar kademesini tutturan tek bir sarsıntı çarpanı ayarlanabilir. Tek bir sayının dört rakamı birden tutturması aynı zamanda yöntemin bir sınamasıdır.</p>
+<p>Diğer adımlar:</p>
+<ul>
+<li>En etkili parametreleri (bina başına ekip-saat, fiilî çalışma düzeni, izinli personel katılımı) 2023 Kahramanmaraş depremi raporlarıyla kalibre etmek.</li>
+<li>İstasyon başına gerçek araç ve personel verisini İBB İtfaiyesi'nden talep etmek.</li>
+<li>Ek ekiplerin en iyi konumunu bulmak (maksimum kapsama / p-medyan); Kadıköy'de parklar ve Bostancı iskelesi, Zeytinburnu'nda ikinci istasyon ya da belediye ekibi için aday noktalar.</li>
+<li>Kadıköy için İBB Anadolu Yakası mikrobölgeleme raporlarındaki sıvılaşma haritasını aynı yöntemle sayısallaştırmak; Zeytinburnu'nun eksik 13 toplanma alanını belediyeden koordinatla almak.</li>
+<li>Hayatta kalma eğrisi ekleyerek öncelik kurallarını kurtarılan can sayısı üzerinden karşılaştırmak; yangın olaylarını eklemek.</li>
+</ul>
+<hr />
+<h2>Kaynakça</h2>
+<p><strong>Veri ve kurumsal raporlar</strong></p>
+<ul>
+<li>İBB ve Boğaziçi Üniversitesi Kandilli Rasathanesi ve Deprem Araştırma Enstitüsü (2019). <em>İstanbul İli Olası Deprem Kayıp Tahminlerinin Güncellenmesi Projesi.</em></li>
+<li>İBB ve ODTÜ (2020). <em>Kadıköy İlçesi Tsunami Risk Analizi ve Eylem Planı Raporu.</em></li>
+<li>İBB ve ODTÜ (2020). <em>İstanbul İli Marmara Kıyılarında Tsunami Kaynaklı Risk Araştırması — Sonuç Raporu</em> (Bölüm 9.7, Zeytinburnu).</li>
+<li>İBB ve OYO International (2007). <em>İstanbul Mikrobölgeleme Projesi — Avrupa Yakası Güneyi Raporu</em> (sıvılaşma tehlike haritası, Şekil 8.2.2.1; yanal yayılma, Tablo 8.4.4.1).</li>
+<li>FEMA. <em>Hazus Earthquake Model Technical Manual</em> (kalıcı zemin deformasyonu yol kırılganlık eğrileri).</li>
+<li>Zeytinburnu Belediyesi Afet Portalı: toplanma alanları ve arama kurtarma ekibi (afet.zeytinburnu.bel.tr).</li>
+<li>JICA ve İBB (2002). <em>The Study on a Disaster Prevention / Mitigation Basic Plan in Istanbul including Seismic Microzonation.</em></li>
+<li>İBB Açık Veri Portalı: deprem senaryosu analiz sonuçları, mahalle bina analiz verisi, itfaiye istasyonları, sağlık kurumları, 1. derece acil ulaşım yolları, itfaiye araç / personel / istasyon sayıları.</li>
+<li>Kadıköy Kaymakamlığı, AFAD toplanma alanları listesi (2021).</li>
+<li>Copernicus GLO-30 Sayısal Yükseklik Modeli; OpenStreetMap.</li>
+<li>Belediye İtfaiye Yönetmeliği; UKOME 2024/2-1 kararı.</li>
+</ul>
+<p><strong>Yol kapanması ve ağ dayanıklılığı</strong></p>
+<ul>
+<li>Albert, R., Jeong, H. ve Barabási, A.-L. (2000). Error and attack tolerance of complex networks. <em>Nature</em>, 406, 378–382.</li>
+<li>Castro vd. (2021); Yu, S. ve Gardoni, P. (2022). Enkaz kaynaklı yol kapanması modelleri. <em>Reliability Engineering &amp; System Safety.</em></li>
+<li>Jayaram, N. ve Baker, J. W. (2009). Correlation model for spatially distributed ground-motion intensities. <em>Earthquake Engineering &amp; Structural Dynamics</em>, 38.</li>
+<li>Ieda, H. vd. Kobe 1995 depreminde yol tıkanması analizi.</li>
+<li>Awan vd. (2024). 2023 Kahramanmaraş depremlerinde acil durum rotalarının değişimi. <em>International Journal of Disaster Risk Reduction.</em></li>
+<li>Bakioğlu, G. ve Karaman, H. (2018). HAZTURK ile İstanbul deprem sonrası trafik değerlendirmesi. <em>International Journal of Disaster Risk Reduction.</em></li>
+<li>FEMA HAZUS köprü kırılganlık çerçevesi.</li>
+<li>Korkmazyürek, M., Kahraman, S. ve Polat, Ö. (2025). 2023 Kahramanmaraş depremlerinde Elbistan'da yıkılan binaların enkaz yayılımı ve yol kapanması. <em>Sustainability</em>, 17(3), 1254.</li>
+<li>Byun, J.-E. ve D'Ayala, D. (2022). Urban seismic resilience mapping: a transportation network in Istanbul, Turkey. <em>Scientific Reports</em>, 12, 8188.</li>
+<li>Geosciences (2024). 14(11), 312 — Hazus kalıcı zemin deformasyonu yol kırılganlık parametreleri.</li>
+</ul>
+<p><strong>Kurtarma, kapasite ve deniz</strong></p>
+<ul>
+<li>Macintyre, A. G. vd. (2006). Rescue time and survival in earthquakes. <em>Prehospital and Disaster Medicine.</em></li>
+<li>Macintyre, A. G. vd. (2011). Haiti 2010 kentsel arama kurtarma deneyimi.</li>
+<li>Coburn, A. ve Spence, R. <em>Earthquake Protection</em> (mahsur kalma oranları).</li>
+<li>Ürdün USAR ekibi, 2023 Türkiye deprem müdahalesi saha çalışması (PMC).</li>
+<li>INSARAG (2023). Türkiye depremi sonrası değerlendirme raporu.</li>
+<li>Ozkapici vd. (2016). Deniz yolu ile afet lojistiği, İstanbul. <em>Natural Hazards.</em></li>
+<li>ASCE (2023). Kahramanmaraş depremleri liman ve kıyı yapıları saha raporu.</li>
+</ul>
+<p><strong>Tsunami</strong></p>
+<ul>
+<li>Williams, J. H. vd. (2020). Tsunami fragility functions for road and utility pole assets. <em>Natural Hazards and Earth System Sciences</em>, 20, 451–470.</li>
+<li>Suppasri, A. vd. (2013). Building damage characteristics based on surveyed data and fragility curves of the 2011 Great East Japan tsunami. <em>Natural Hazards</em>, 66.</li>
+</ul>
+<p><strong>Yöntem ve doğrulama</strong></p>
+<ul>
+<li>Grimm, V. vd. (2005). Pattern-oriented modeling of agent-based complex systems. <em>Science</em>, 310, 987–991.</li>
+<li>Murru, M. vd. (2016). Marmara için M ≥ 7 kırılma tahmini ve zamana bağlı olasılık. <em>Journal of Geophysical Research.</em></li>
+<li>Parsons, T. (2004). Recalculated probability of M ≥ 7 earthquakes beneath the Sea of Marmara. <em>Journal of Geophysical Research.</em></li>
+</ul>
+<p>Tüm bağlantılar ve her parametrenin kaynağı <code>data/parametreler.csv</code> ve projenin README dosyasında yer almaktadır.</p></body></html>

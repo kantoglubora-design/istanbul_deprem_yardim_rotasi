@@ -1,0 +1,26 @@
+{
+  "kaynak": "https://depremzemin.ibb.istanbul/uploads/prefix-4-avrupa-yakasi-guneyi-i.pdf",
+  "sayfa": 44,
+  "olcek": 6,
+  "donusum_utm35n": {
+    "a": 7.958474899895583,
+    "c": 0.2673642900772393,
+    "tx": 633182.1148015123,
+    "ty": 4553588.425819202,
+    "aciklama": "E = a*x + c*y + tx ; N = c*x - a*y + ty"
+  },
+  "kesisim_artigi_m": 16.3,
+  "datum_otelemesi_m": [
+    -46.2,
+    -69.4
+  ],
+  "chamfer_piksel": [
+    7.17,
+    4.98
+  ],
+  "alan_km2": {
+    "AL": 9.719,
+    "BL": 14.91,
+    "CL": 6.005
+  }
+}

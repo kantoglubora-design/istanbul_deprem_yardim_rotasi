@@ -37,6 +37,7 @@ import argparse
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import matplotlib
@@ -48,15 +49,24 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 PROJE = Path(__file__).resolve().parent.parent
 SRC = PROJE / "src"
-DIZIN_REL = "data/processed/duyarlilik"
-DIZIN = PROJE / DIZIN_REL
+sys.path.insert(0, str(SRC))
+from ilce import ILCE, SLUG, ilce_dizini, ornek_adi  # noqa: E402,F401
+DIZIN = ilce_dizini(PROJE / "data" / "processed" / "duyarlilik")
+DIZIN_REL = DIZIN.relative_to(PROJE).as_posix()
 ORNEK = PROJE / "examples"
 sys.path.insert(0, str(SRC))
 from parametreler import tablo  # noqa: E402
 
+from ilce import SIVILASMA  # noqa: E402
 ROTA_PARAMETRELERI = ["HIZ_CARPANI", "ENKAZ_CARPANI", "BINA_CEPHE_M", "KOPRU_HASAR_P",
-                      "TUNEL_HASAR_P", "ZEMIN_KATSAYI", "ACIL_YOL_CARPAN",
-                      "ERISIM_YARICAP_M"]
+                      "TUNEL_HASAR_P", "ACIL_YOL_CARPAN", "ERISIM_YARICAP_M",
+                      "ENKAZ_YAYILMA_ORAN", "ENKAZ_ON_CEPHE_PAYI", "BINA_CEKME_M",
+                      "ACIL_GECIS_GENISLIGI_M", "ANA_YOL_TIKANMA_CARPANI"]
+# Zemin: sivilasma haritasi olan ilcede sivilasma parametreleri, olmayanda
+# boru hasari vekili (ZEMIN_KATSAYI) kullanilir
+ROTA_PARAMETRELERI += (["SIVILASMA_P_AL", "SIVILASMA_P_BL", "SIVILASMA_DH_AL_M",
+                        "SIVILASMA_DH_BL_M"] if SIVILASMA is not None
+                       else ["ZEMIN_KATSAYI"])
 # Dagitim simulasyonunu etkileyen parametreler (03'un yol parametreleri de dahil;
 # ERISIM yalnizca 03'te, VARDIYA sabit (veri), iskele / tsunami ayri incelendi)
 DAGITIM_PARAMETRELERI = [
@@ -64,7 +74,7 @@ DAGITIM_PARAMETRELERI = [
     "KURTARMA_CV", "IZINLI_SAAT", "IZINLI_CARPAN", "DIS_TAKVIYE_SAAT",
     "DIS_TAKVIYE_EKIP", "GRUP_CARPANI", "YANGIN_ARACI_KURTARMA_PAYI", "EKIP_KISI",
     "ENKAZ_YURUME_HIZI_MS", "HIZ_CARPANI", "ENKAZ_CARPANI", "BINA_CEPHE_M",
-    "KOPRU_HASAR_P", "ACIL_YOL_CARPAN"]
+    "KOPRU_HASAR_P", "ACIL_YOL_CARPAN", "ENKAZ_YAYILMA_ORAN", "ANA_YOL_TIKANMA_CARPANI"]
 KOMBINASYONLAR = "izinli_cagrisi:en_agir_once,dis_takviye:en_agir_once"
 
 
@@ -72,10 +82,21 @@ def log(msg):
     print(msg, flush=True)
 
 
+IS_SAYISI = 1  # paralel kosu sayisi (--is)
+
+
+def paralel(liste, isle):
+    """liste ogelerini IS_SAYISI paralel is ile isle; sonuc sirasi korunur."""
+    if IS_SAYISI <= 1:
+        return [isle(i, o) for i, o in enumerate(liste, 1)]
+    with ThreadPoolExecutor(IS_SAYISI) as ex:
+        return list(ex.map(lambda a: isle(*a), enumerate(liste, 1)))
+
+
 def kos(betik, ek, ortam, argumanlar, yeniden):
     """Bir kosu; cikti zaten varsa atla."""
-    hedef = DIZIN / (("kadikoy_dagitim_ozet" if betik.startswith("05") else
-                      "kadikoy_toplanma_erisim") + f"{ek}.csv")
+    hedef = DIZIN / ((f"{SLUG}_dagitim_ozet" if betik.startswith("05") else
+                      f"{SLUG}_toplanma_erisim") + f"{ek}.csv")
     if hedef.exists() and not yeniden:
         return hedef
     env = {k: v for k, v in os.environ.items()
@@ -115,14 +136,15 @@ def rota_metrikleri(yol):
 
 
 def rota_duyarliligi(senaryo, yeniden):
-    satir = []
     liste = kosular(ROTA_PARAMETRELERI)
-    for i, (etiket, ek, ortam) in enumerate(liste, 1):
+
+    def isle(i, oge):
+        etiket, ek, ortam = oge
         log(f"   [03 {i}/{len(liste)}] {etiket}")
-        yol = kos("03_kadikoy_rota_analizi.py", ek, ortam,
+        yol = kos("03_rota_analizi.py", ek, ortam,
                   ["--senaryo", str(senaryo)], yeniden)
-        satir.append({"model": "03_rota", "kosu": etiket, **rota_metrikleri(yol)})
-    return pd.DataFrame(satir)
+        return {"model": "03_rota", "kosu": etiket, **rota_metrikleri(yol)}
+    return pd.DataFrame(paralel(liste, isle))
 
 
 # -----------------------------------------------------------------
@@ -132,21 +154,22 @@ def dagitim_metrikleri(yol):
     d = pd.read_csv(yol, encoding="utf-8-sig").set_index(["kapasite", "politika"])
     iz = d.loc[("izinli_cagrisi", "en_agir_once")]
     dt = d.loc[("dis_takviye", "en_agir_once")]
-    return {"izinli_cok_agir_72s": iz["kadikoy_cok_agir_72s_oran_ort"],
-            "izinli_cok_agir_medyan_saat": iz["kadikoy_cok_agir_medyan_saat_ort"],
-            "izinli_tum_72s": iz["kadikoy_72s_oran_ort"],
-            "dis_takviye_cok_agir_72s": dt["kadikoy_cok_agir_72s_oran_ort"]}
+    return {"izinli_cok_agir_72s": iz[f"{SLUG}_cok_agir_72s_oran_ort"],
+            "izinli_cok_agir_medyan_saat": iz[f"{SLUG}_cok_agir_medyan_saat_ort"],
+            "izinli_tum_72s": iz[f"{SLUG}_72s_oran_ort"],
+            "dis_takviye_cok_agir_72s": dt[f"{SLUG}_cok_agir_72s_oran_ort"]}
 
 
 def dagitim_duyarliligi(tekrar, yeniden):
-    satir = []
     liste = kosular(DAGITIM_PARAMETRELERI)
-    for i, (etiket, ek, ortam) in enumerate(liste, 1):
+
+    def isle(i, oge):
+        etiket, ek, ortam = oge
         log(f"   [05 {i}/{len(liste)}] {etiket}")
-        yol = kos("05_kadikoy_dagitim_simulasyonu.py", ek, ortam,
+        yol = kos("05_dagitim_simulasyonu.py", ek, ortam,
                   ["--tekrar", str(tekrar), "--sadece", KOMBINASYONLAR], yeniden)
-        satir.append({"model": "05_dagitim", "kosu": etiket, **dagitim_metrikleri(yol)})
-    return pd.DataFrame(satir)
+        return {"model": "05_dagitim", "kosu": etiket, **dagitim_metrikleri(yol)}
+    return pd.DataFrame(paralel(liste, isle))
 
 
 # -----------------------------------------------------------------
@@ -162,7 +185,7 @@ AGIRLIK_SETLERI = {"mevcut (0.45/0.35/0.20)": (0.45, 0.35, 0.20),
 def risk_agirlik_duyarliligi():
     d = pd.read_csv(PROJE / "data" / "processed" / "istanbul_mahalle_risk.csv",
                     encoding="utf-8-sig")
-    k = d[d["ilce"] == "Kadıköy"].set_index("mahalle")
+    k = d[d["ilce"] == ILCE].set_index("mahalle")
     temel = None
     satir = []
     for ad, (wb, wi, wa) in AGIRLIK_SETLERI.items():
@@ -259,7 +282,7 @@ def tornado(o):
     fig.suptitle("Duyarlılık analizi – her parametre tek tek düşük/yüksek değere çekildiğinde "
                  "sonuçlar (siyah çizgi: tüm parametreler orta)", fontsize=11)
     fig.tight_layout(rect=(0, 0.06, 1, 0.96))
-    yol = ORNEK / "duyarlilik_tornado.png"
+    yol = ORNEK / ornek_adi("duyarlilik_tornado.png")
     fig.savefig(yol, dpi=130)
     plt.close(fig)
     log(f"   Grafik: {yol.relative_to(PROJE)}")
@@ -271,7 +294,11 @@ def main():
     ap.add_argument("--senaryo", type=int, default=100, help="03 icin Monte Carlo sayisi")
     ap.add_argument("--yeniden", action="store_true", help="mevcut kosulari da tekrarla")
     ap.add_argument("--yalniz", choices=["03", "05"], default=None)
+    ap.add_argument("--is", dest="is_sayisi", type=int, default=2,
+                    help="paralel kosu sayisi (her biri ~1 GB bellek)")
     args = ap.parse_args()
+    global IS_SAYISI
+    IS_SAYISI = max(1, args.is_sayisi)
     DIZIN.mkdir(parents=True, exist_ok=True)
 
     parcalar = []
@@ -301,7 +328,7 @@ def main():
         for _, x in g.iterrows():
             log(f"    {x['parametre']:27s} [{x['kaynak_turu']:16s}] dusuk "
                 f"{x['sonuc_dusuk'] * k:6.1f}{b} | yuksek {x['sonuc_yuksek'] * k:6.1f}{b}")
-    log("\n=== RISK AGIRLIKLARI (Kadikoy mahalle siralamasi) ===")
+    log(f"\n=== RISK AGIRLIKLARI ({ILCE} mahalle siralamasi) ===")
     log(r.to_string(index=False))
 
 

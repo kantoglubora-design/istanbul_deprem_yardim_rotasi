@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-06 - KADIKOY TSUNAMI TASKIN ALANI (IBB'ye kalibre edilmis kuvet yaklasimi)
+06 - ILCE TSUNAMI TASKIN ALANI (IBB'ye kalibre edilmis kuvet yaklasimi)
 
 Kaynak: IBB & ODTU, "Kadikoy Ilcesi Tsunami Risk Analizi ve Eylem Plani
 Raporu" (Haziran 2020). Rapordaki taskin haritalari yalnizca resim; mahalle
@@ -44,18 +44,19 @@ from shapely.geometry import shape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from parametreler import P  # noqa: E402
+from ilce import ILCE, SLUG, AYAR, ilce_dizini, ornek_adi  # noqa: E402,F401  (hedef ilce)
+from ilce import DEM, TSUNAMI_TABLO as TABLO  # noqa: E402
 
 PROJE = Path(__file__).resolve().parent.parent
 RAW = PROJE / "data" / "raw"
 PROC = PROJE / "data" / "processed"
-CIKTI = PROC / "tsunami"
-DEM = RAW / "dem" / "kadikoy_copernicus_dem30.tif"
-# Kadikoy 41.0 enlemini kestigi icin iki pafta gerekiyor (N40 ve N41)
-DEM_URLLER = [("/vsicurl/https://copernicus-dem-30m.s3.amazonaws.com/"
-               f"Copernicus_DSM_COG_10_{p}_00_E029_00_DEM/"
-               f"Copernicus_DSM_COG_10_{p}_00_E029_00_DEM.tif") for p in ("N40", "N41")]
-TABLO = RAW / "ibb" / "kadikoy_tsunami_mahalle.csv"
-ILCE = "Kadıköy"
+CIKTI = ilce_dizini(PROC / "tsunami")
+# Copernicus GLO-30 1x1 derecelik paftalar; ilce sinirinin (tamponlu) kestigi
+# tum paftalar indirilip birlestirilir (Kadikoy ve Zeytinburnu 41.0 enlemini
+# kestigi icin N40 + N41 gerekiyor).
+DEM_URL_KALIBI = ("/vsicurl/https://copernicus-dem-30m.s3.amazonaws.com/"
+                  "Copernicus_DSM_COG_10_{p}_00_{q}_00_DEM/"
+                  "Copernicus_DSM_COG_10_{p}_00_{q}_00_DEM.tif")
 UTM = 32635
 SENARYOLAR = ["PIN", "LSBC", "LSY"]
 SENARYO_ACIKLAMA = {"PIN": "Prens Adaları Fayı (sismik)",
@@ -107,7 +108,7 @@ def iskele_hasar_olasiligi(derinlik):
 
 
 def derinlik_yolu(senaryo):
-    return CIKTI / f"kadikoy_tsunami_derinlik_{senaryo}.tif"
+    return CIKTI / f"{SLUG}_tsunami_derinlik_{senaryo}.tif"
 
 
 def bina_hasar_olasiliklari(derinlik, duzey="orta"):
@@ -169,10 +170,14 @@ def dem_hazirla(mah):
     if DEM.exists():
         return
     from rasterio.merge import merge
-    log("   Copernicus DEM (N40 + N41 paftalari) indiriliyor...")
+    import math
     b = mah[mah["ilce"] == ILCE].total_bounds
+    paftalar = [(f"N{la:02d}", f"E{lo:03d}")
+                for la in range(math.floor(b[1] - 0.01), math.floor(b[3] + 0.01) + 1)
+                for lo in range(math.floor(b[0] - 0.01), math.floor(b[2] + 0.01) + 1)]
+    log(f"   Copernicus DEM ({', '.join(p + q for p, q in paftalar)}) indiriliyor...")
     DEM.parent.mkdir(parents=True, exist_ok=True)
-    kaynaklar = [rasterio.open(u) for u in DEM_URLLER]
+    kaynaklar = [rasterio.open(DEM_URL_KALIBI.format(p=p, q=q)) for p, q in paftalar]
     try:
         # merge pafta sinirlarini dogru birlestirir (tek paftadan pencere okumak,
         # pencere pafta disina tasinca goruntuyu kaydiriyordu)
@@ -187,11 +192,13 @@ def dem_hazirla(mah):
             "transform": tr}
     with rasterio.open(DEM, "w", **prof) as dst:
         dst.write(a[0], 1)
-    # Dogrulama: bilinen noktalar (Goztepe ~45 m, Erenkoy ~44 m, Moda ~34 m)
+    # Dogrulama: bilinen noktalarin kotu (yalnizca ilce icindekiler yazdirilir)
+    kontrol = {"Göztepe (~45 m)": (29.060, 40.980), "Erenköy (~44 m)": (29.075, 40.972),
+               "Moda (~34 m)": (29.025, 40.982)}
     with rasterio.open(DEM) as s:
-        for ad, (x, y) in {"Göztepe": (29.060, 40.980), "Erenköy": (29.075, 40.972),
-                           "Moda": (29.025, 40.982)}.items():
-            log(f"   kontrol {ad}: {list(s.sample([(x, y)]))[0][0]:.1f} m")
+        for ad, (x, y) in kontrol.items():
+            if b[0] <= x <= b[2] and b[1] <= y <= b[3]:
+                log(f"   kontrol {ad}: {list(s.sample([(x, y)]))[0][0]:.1f} m")
 
 
 # -----------------------------------------------------------------
@@ -283,7 +290,7 @@ def nokta_derinligi(gdf, yol_tif, yaricap_m=0):
 
 def taskina_mesafe(gdf, senaryo):
     """Noktanin taskin alanina uzakligi (m); icindeyse 0."""
-    alan = gpd.read_file(CIKTI / f"kadikoy_tsunami_alani_{senaryo}.geojson").to_crs(UTM)
+    alan = gpd.read_file(CIKTI / f"{SLUG}_tsunami_alani_{senaryo}.geojson").to_crs(UTM)
     return gdf.to_crs(UTM).distance(alan.union_all()).to_numpy()
 
 
@@ -309,7 +316,7 @@ def maruziyet(senaryo):
     satirlar = []
     # Tesis ve toplanma alanlari: noktadaki derinlik + taskin sinirina mesafe.
     # Taskinin icinde (mesafe 0) ya da YAKIN_M icindekiler raporlanir.
-    tesis = gpd.read_file(PROC / "kadikoy_mudahale_tesisleri.geojson")
+    tesis = gpd.read_file(PROC / f"{SLUG}_mudahale_tesisleri.geojson")
     tesis["derinlik"] = nokta_derinligi(tesis, tif, 0)
     tesis["mesafe"] = taskina_mesafe(tesis, senaryo)
     for _, r in tesis[(tesis["mesafe"] <= YAKIN_M) & tesis["tur"].isin(
@@ -317,7 +324,7 @@ def maruziyet(senaryo):
         satirlar.append({"senaryo": senaryo, "tur": r["tur"], "ad": r["ad"],
                          "derinlik_m": round(r["derinlik"], 2),
                          "taskina_mesafe_m": round(r["mesafe"])})
-    alan = gpd.read_file(PROC / "kadikoy_toplanma_alanlari.geojson")
+    alan = gpd.read_file(PROC / f"{SLUG}_toplanma_alanlari.geojson")
     alan["derinlik"] = nokta_derinligi(alan, tif, 0)
     alan["mesafe"] = taskina_mesafe(alan, senaryo)
     for _, r in alan[alan["mesafe"] <= YAKIN_M].iterrows():
@@ -328,7 +335,7 @@ def maruziyet(senaryo):
                          "dogrulandi": bool(r["dogrulandi"])})
     iskele_mod = __import__("importlib").util
     spec = iskele_mod.spec_from_file_location("dag", PROJE / "src" /
-                                               "05_kadikoy_dagitim_simulasyonu.py")
+                                               "05_dagitim_simulasyonu.py")
     dag = iskele_mod.module_from_spec(spec)
     spec.loader.exec_module(dag)
     isk = gpd.GeoDataFrame({"ad": list(dag.ISKELELER)}, geometry=gpd.points_from_xy(
@@ -344,15 +351,21 @@ def maruziyet(senaryo):
 
 
 def yol_maruziyeti(senaryo, kenar):
+    """Taskin poligonunun ICINDE kalan yol uzunlugu. (Sadelestirilmis OSM agindaki
+    1-2 km'lik ana yol parcalari taskina tek noktada degse bile tum uzunluklariyla
+    sayilmasin; kapanma olasiligi ise kenarin en derin noktasindan hesaplanir.)"""
     d = kenar_derinligi(kenar, derinlik_yolu(senaryo))
-    uz = kenar["length"].to_numpy() / 1000
+    alan = gpd.read_file(CIKTI / f"{SLUG}_tsunami_alani_{senaryo}.geojson").to_crs(UTM)
+    ku = kenar.to_crs(UTM)
+    ic = ku.geometry.intersection(alan.union_all()).length.to_numpy() / 1000
     acil = kenar["acil_yol"].to_numpy()
     return {"senaryo": senaryo,
-            "taskindaki_yol_km": round(float(uz[d > 0].sum()), 1),
-            "taskindaki_acil_yol_km": round(float(uz[(d > 0) & acil].sum()), 1),
-            "derinlik_1m_ustu_yol_km": round(float(uz[d >= 1].sum()), 1),
-            "beklenen_kapali_yol_km": round(float((uz * yol_kapanma_olasiligi(d)).sum()),
-                                            1)}
+            "taskindaki_yol_km": round(float(ic.sum()), 1),
+            "taskindaki_acil_yol_km": round(float(ic[acil].sum()), 1),
+            "derinlik_1m_ustu_yol_km": round(float(ic[d >= 1].sum()), 1),
+            "beklenen_kapali_yol_km": round(float((ic * yol_kapanma_olasiligi(d)).sum()),
+                                            1),
+            "kapanabilir_kenar_sayisi": int((d > 0).sum())}
 
 
 def main():
@@ -391,7 +404,7 @@ def main():
         poli = [shape(g) for g, v in features.shapes((d > 0).astype("uint8"), transform=tr)
                 if v == 1]
         gpd.GeoDataFrame({"senaryo": [sen] * len(poli)}, geometry=poli, crs=crs).dissolve(
-            "senaryo").to_file(CIKTI / f"kadikoy_tsunami_alani_{sen}.geojson",
+            "senaryo").to_file(CIKTI / f"{SLUG}_tsunami_alani_{sen}.geojson",
                                driver="GeoJSON")
         log(f"   {sen}: {(d > 0).sum() * piksel_m2 / 1e6:.2f} km2 taskin "
             f"(IBB {tablo.loc[tablo['senaryo'] == sen, 'su_basma_alani_m2'].sum() / 1e6:.2f})")
@@ -400,7 +413,7 @@ def main():
 
     log("4/4 - Maruziyet (tesisler, toplanma alanlari, iskeleler, yollar)...")
     rota_spec = __import__("importlib").util.spec_from_file_location(
-        "rota", PROJE / "src" / "03_kadikoy_rota_analizi.py")
+        "rota", PROJE / "src" / "03_rota_analizi.py")
     rota = __import__("importlib").util.module_from_spec(rota_spec)
     rota_spec.loader.exec_module(rota)
     _, kenar = rota.yol_agini_hazirla()
@@ -429,7 +442,7 @@ def main():
     oz = bina.groupby(["senaryo", "kirilganlik"], sort=False)[
         ["suyla_temas_bina", "beklenen_yikilma", "beklenen_agir_yikilmayan"]].sum()
     log(oz.round(0).to_string())
-    log(f"  Karsilastirma: depremin Kadikoy'deki beklenen cok agir hasarli bina sayisi "
+    log(f"  Karsilastirma: depremin {ILCE} ilcesindeki beklenen cok agir hasarli bina sayisi "
         f"{int(deprem_cok.sum())}")
     orta = bina[(bina["kirilganlik"] == "orta")].pivot(
         index="mahalle", columns="senaryo", values="beklenen_yikilma")

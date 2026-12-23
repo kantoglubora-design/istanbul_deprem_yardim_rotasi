@@ -64,8 +64,10 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 PROJE = Path(__file__).resolve().parent.parent
 SRC = PROJE / "src"
-DIZIN_REL = "data/processed/dogrulama"
-DIZIN = PROJE / DIZIN_REL
+sys.path.insert(0, str(SRC))
+from ilce import ILCE, SLUG, ilce_dizini, ornek_adi  # noqa: E402,F401
+DIZIN = ilce_dizini(PROJE / "data" / "processed" / "dogrulama")
+DIZIN_REL = DIZIN.relative_to(PROJE).as_posix()
 ORNEK = PROJE / "examples"
 Z = 1.96
 
@@ -114,8 +116,8 @@ def modul(dosya, ad):
 # KOSU YONETIMI
 # -----------------------------------------------------------------
 def kos(betik, ek, ortam, argumanlar, yeniden):
-    hedef = DIZIN / (("kadikoy_dagitim_ozet" if betik.startswith("05") else
-                      "kadikoy_toplanma_erisim") + f"_{ek}.csv")
+    hedef = DIZIN / ((f"{SLUG}_dagitim_ozet" if betik.startswith("05") else
+                      f"{SLUG}_toplanma_erisim") + f"_{ek}.csv")
     if hedef.exists() and not yeniden:
         return hedef
     env = {k: v for k, v in os.environ.items()
@@ -138,9 +140,9 @@ def tum_kosular(n_senaryo, n_tekrar, is_sayisi, yeniden):
     isler = {}
     for etiket, ek, ortam, rota_da in A_TESTLER + B_SENARYOLAR:
         if rota_da:
-            isler[("03", ek)] = ("03_kadikoy_rota_analizi.py", ek, ortam,
+            isler[("03", ek)] = ("03_rota_analizi.py", ek, ortam,
                                  ["--senaryo", str(n_senaryo)])
-        isler[("05", ek)] = ("05_kadikoy_dagitim_simulasyonu.py", ek, ortam,
+        isler[("05", ek)] = ("05_dagitim_simulasyonu.py", ek, ortam,
                              ["--tekrar", str(n_tekrar), "--sadece", KOMBINASYONLAR])
     log(f"   {len(isler)} kosu, {is_sayisi} paralel is")
     with ThreadPoolExecutor(max_workers=is_sayisi) as ex:
@@ -168,13 +170,13 @@ def dagitim_metrikleri(yol):
     o = {}
     for kap, ad in (("izinli_cagrisi", "izinli"), ("dis_takviye", "dis")):
         r = d.loc[(kap, "en_agir_once")]
-        m, s, n = (r["kadikoy_cok_agir_72s_oran_ort"], r["kadikoy_cok_agir_72s_oran_std"],
-                   r["kadikoy_cok_agir_72s_oran_n"])
+        m, s, n = (r[f"{SLUG}_cok_agir_72s_oran_ort"], r[f"{SLUG}_cok_agir_72s_oran_std"],
+                   r[f"{SLUG}_cok_agir_72s_oran_n"])
         o[f"{ad}_72s"] = m
         o[f"{ad}_72s_ga"] = Z * s / np.sqrt(n)
-        o[f"{ad}_72s_kotu5"] = r["kadikoy_cok_agir_72s_oran_kotu5"]
-        o[f"{ad}_medyan_saat"] = r["kadikoy_cok_agir_medyan_saat_ort"]
-        o[f"{ad}_tum_72s"] = r["kadikoy_72s_oran_ort"]
+        o[f"{ad}_72s_kotu5"] = r[f"{SLUG}_cok_agir_72s_oran_kotu5"]
+        o[f"{ad}_medyan_saat"] = r[f"{SLUG}_cok_agir_medyan_saat_ort"]
+        o[f"{ad}_tum_72s"] = r[f"{SLUG}_72s_oran_ort"]
     return o
 
 
@@ -213,15 +215,24 @@ def esneklik(a):
 # -----------------------------------------------------------------
 # C) ORUNTU KONTROLU
 # -----------------------------------------------------------------
+def ilce_kat_payi():
+    """Hedef ilcenin IBB kat dagilimi (1-4 / 5-9 / 9-19 kat) -> paylar."""
+    r = pd.read_csv(PROJE / "data" / "processed" / "istanbul_mahalle_risk.csv",
+                    encoding="utf-8-sig")
+    k = r.loc[r["ilce"] == ILCE, ["1-4 kat_arasi", "5-9 kat_arasi", "9-19 kat_arasi"]].sum()
+    return (k / k.sum()).to_dict()
+
+
 def c1_kobe(rota):
     """Modelin bir yol parcasini (100 m) tikama olasiligi: yikilma orani x yol sinifi."""
     sinif = {"residential": "Ara sokak", "tertiary": "Mahalle yolu",
              "secondary": "Ana cadde", "primary": "Ana arter"}
+    kat = ilce_kat_payi()
     satir = []
     for q in (0.01, 0.03, 0.05, 0.10, 0.20, 0.30, 0.50):
         r = {"yikilma_orani": q}
         for s, ad in sinif.items():
-            k = rota.ENKAZ_KAPATMA[s]
+            k = rota.sinif_kapatma_olasiligi(s, kat)
             n = 2 * 100 / rota.BINA_CEPHE_M
             r[ad] = 1 - (1 - q * k) ** n
         satir.append(r)
@@ -236,7 +247,7 @@ def c2_antakya(rota):
     alan = alan[alan["dogrulandi"]].reset_index(drop=True)
     risk = pd.read_csv(PROJE / "data" / "processed" / "istanbul_mahalle_risk.csv",
                        encoding="utf-8-sig")
-    kad = risk[risk["ilce"] == "Kadıköy"]
+    kad = risk[risk["ilce"] == ILCE]
     temel_oran = ((kad["cok_agir_hasarli_bina_sayisi"] + kad["agir_hasarli_bina_sayisi"])
                   .sum() / kad["toplam_bina"].sum())
     yik_oran = kad["cok_agir_hasarli_bina_sayisi"].sum() / kad["toplam_bina"].sum()
@@ -277,18 +288,54 @@ def c2_antakya(rota):
     return pd.DataFrame(satir)
 
 
+# Byun & D'Ayala 2022 (Sci Rep 12:8231, PMC9114029): Fikirtepe cevresi
+# (Kadikoy-Uskudar; 40.9798-41.0200 K, 29.0294-29.1084 D). Yola 16 m'den yakin
+# binanin tam (complete) hasarinda enkaz 0.5 olasilikla dort yone, 0.5 olasilikla
+# rastgele tek yone dusuyor -> yolu tamamen kapatma = 0.5 + 0.5/4 = 0.625;
+# agir (extensive) hasarda tek serit. Enkaz temizligi ~10 gun (200 kat/gun).
+BYUN_BBOX = (29.0294, 40.9798, 29.1084, 41.0200)
+BYUN_K_TAM = 0.5 + 0.5 / 4
+BYUN_TEMIZLIK_GUN = 10
+
+
+def c4_fikirtepe():
+    """Ayni alanda (Fikirtepe cevresi) bir binanin yikilmasinin ara yolu kapatma
+    olasiligi: model k (yayilma modeli) ile Byun & D'Ayala 2022 kurali."""
+    yol = PROJE / "data" / "processed" / "kadikoy_yol_kapanma.geojson"
+    if not yol.exists():
+        return None
+    import geopandas as gpd
+    k = gpd.read_file(yol).cx[BYUN_BBOX[0]:BYUN_BBOX[2], BYUN_BBOX[1]:BYUN_BBOX[3]]
+    if "k_enkaz" not in k:
+        return None
+    ara = k[k["sinif"].isin(["residential", "living_street", "unclassified", "tertiary"])]
+    satir = [{"kaynak": "Byun & D'Ayala 2022 (tam hasar, yola <16 m bina)",
+              "olcut": "bina basina yolu tamamen kapatma", "deger": BYUN_K_TAM}]
+    for s, g in ara.groupby("sinif"):
+        satir.append({"kaynak": f"Model (yayilma), {s}", "olcut":
+                      "bina basina yolu tamamen kapatma (uzunluk agirlikli k)",
+                      "deger": float(np.average(g["k_enkaz"], weights=g["length"]))})
+    satir.append({"kaynak": "Model (yayilma), tum ara yollar", "olcut":
+                  "bina basina yolu tamamen kapatma (uzunluk agirlikli k)",
+                  "deger": float(np.average(ara["k_enkaz"], weights=ara["length"]))})
+    satir.append({"kaynak": "Model, tum ara yollar", "olcut":
+                  "yol parcasinin depremde kapali olma olasiligi (ortalama)",
+                  "deger": float(ara["p_kapanma"].mean())})
+    return pd.DataFrame(satir)
+
+
 def c3_zamanlama():
     satir = []
     for ad, ek in (("Model, nöbetçi + en ağır önce", None), ("Model, izinli + en ağır önce", None)):
         pass
-    d = pd.read_csv(PROJE / "data" / "processed" / "kadikoy_dagitim_ozet.csv",
+    d = pd.read_csv(PROJE / "data" / "processed" / f"{SLUG}_dagitim_ozet.csv",
                     encoding="utf-8-sig").set_index(["kapasite", "politika"])
     for kap, ad in (("nobetci", "Model: yalnızca nöbetçi vardiya"),
                     ("izinli_cagrisi", "Model: + izinli personel"),
                     ("dis_takviye", "Model: + 10 dış ekip")):
         r = d.loc[(kap, "en_agir_once")]
-        satir.append({"kaynak": ad, "medyan_saat": r["kadikoy_cok_agir_medyan_saat_ort"],
-                      "ilk_24s_pay": r["kadikoy_cok_agir_24s_oran_ort"],
+        satir.append({"kaynak": ad, "medyan_saat": r[f"{SLUG}_cok_agir_medyan_saat_ort"],
+                      "ilk_24s_pay": r[f"{SLUG}_cok_agir_24s_oran_ort"],
                       "olcu": "çok ağır hasarlı binaya ilk ekibin varışı"})
     satir += [
         {"kaynak": "Haiti 2010 (Macintyre vd. 2011)", "medyan_saat": HAITI_MEDYAN_CIKARMA_SAAT,
@@ -352,7 +399,7 @@ def ciz(a, b, c1, c2, c3):
     ax[1, 0].text(31, 52, "Kobe 1995 en ağır bölgeler:\nbağlantıların ~yarısı tıkalı",
                   fontsize=7)
     ax[1, 0].axvspan(0.5, 3, color="#ffffbf", alpha=0.8)
-    ax[1, 0].text(3.5, 75, "← Kadıköy (İBB senaryosu)", fontsize=7)
+    ax[1, 0].text(3.5, 75, f"← {ILCE} (İBB senaryosu)", fontsize=7)
     ax[1, 0].set_xlabel("Bina yıkılma oranı (%)")
     ax[1, 0].set_ylabel("100 m'lik yol parçasının tıkanma olasılığı (%)")
     ax[1, 0].legend(fontsize=7)
@@ -362,7 +409,7 @@ def ciz(a, b, c1, c2, c3):
     # C2
     # x ekseni YIKILMA (cok agir hasar) orani: Antakya referanslari da yikilma orani
     ax[1, 1].plot(100 * c2["cok_agir_oran"], 100 * c2["rota_degisim_ort"], "o-",
-                  color="#4575b4", label="Model (Kadıköy ağı, hasar ×1…×20)")
+                  color="#4575b4", label=f"Model ({ILCE} ağı, hasar ×1…×20)")
     ax[1, 1].axhline(100 * ANTAKYA_ROTA_DEGISIM, color="#d73027", ls="--",
                      label="Antakya 2023: rotaların %80'i değişti (Awan vd. 2024)")
     ax[1, 1].axvspan(100 * HATAY_IL_YIKILAN_ORAN, 100 * ANTAKYA_TESCILLI_YIKILAN,
@@ -399,7 +446,7 @@ def ciz(a, b, c1, c2, c3):
                  "C) gerçek olaylarla örüntü kontrolü", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     fig.subplots_adjust(hspace=0.45)
-    yol = ORNEK / "model_dogrulama.png"
+    yol = ORNEK / ornek_adi("model_dogrulama.png")
     fig.savefig(yol, dpi=125)
     plt.close(fig)
     log(f"   Grafik: {yol.relative_to(PROJE)}")
@@ -431,13 +478,18 @@ def main():
         e = pd.read_csv(DIZIN / "A_esneklik.csv", encoding="utf-8-sig")
     if args.yalniz in (None, "C"):
         log("C) Oruntu kontrolu")
-        rota = modul("03_kadikoy_rota_analizi.py", "rota")
+        rota = modul("03_rota_analizi.py", "rota")
         c1 = c1_kobe(rota)
         c2 = c2_antakya(rota)
         c3 = c3_zamanlama()
         c1.to_csv(DIZIN / "C1_kobe_tikanma.csv", index=False, encoding="utf-8-sig")
         c2.to_csv(DIZIN / "C2_antakya_rota.csv", index=False, encoding="utf-8-sig")
         c3.to_csv(DIZIN / "C3_zamanlama.csv", index=False, encoding="utf-8-sig")
+        c4 = c4_fikirtepe() if SLUG == "kadikoy" else None
+        if c4 is not None:
+            c4.to_csv(DIZIN / "C4_fikirtepe.csv", index=False, encoding="utf-8-sig")
+            log("\n=== C4) Fikirtepe (Byun & D'Ayala 2022) ===")
+            log(c4.round(3).to_string(index=False))
     else:
         c1 = pd.read_csv(DIZIN / "C1_kobe_tikanma.csv", encoding="utf-8-sig")
         c2 = pd.read_csv(DIZIN / "C2_antakya_rota.csv", encoding="utf-8-sig")

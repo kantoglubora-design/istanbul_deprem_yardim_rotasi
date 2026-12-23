@@ -35,8 +35,8 @@ Ciktilar:
   examples/kadikoy_dagitim_haritasi.html
 
 Kullanim:
-    python src/05_kadikoy_dagitim_simulasyonu.py              # 100 tekrar
-    python src/05_kadikoy_dagitim_simulasyonu.py --tekrar 300 --tohum 7
+    python src/05_dagitim_simulasyonu.py              # 100 tekrar
+    python src/05_dagitim_simulasyonu.py --tekrar 300 --tohum 7
 """
 
 import argparse
@@ -64,7 +64,7 @@ PROJE = Path(__file__).resolve().parent.parent
 RAW = PROJE / "data" / "raw"
 PROC = PROJE / "data" / "processed"
 ORNEK = PROJE / "examples"
-ILCE = "Kadıköy"
+from ilce import ILCE, SLUG, AYAR, ilce_dizini, ornek_adi  # noqa: E402,F401  (hedef ilce)
 UTM = 32635
 
 # -----------------------------------------------------------------
@@ -86,24 +86,34 @@ ESIKLER_SAAT = [6, 24, 72]
 # binalar "sonsuza kadar ulasilamaz" sayiliyordu.
 ENKAZ_YURUME_HIZI_MS = P("ENKAZ_YURUME_HIZI_MS")
 
-# Deniz yoluyla takviye. AFAD tahliye planinda (2025 basin haberleri) Kadikoy
-# ve Bostanci deniz tahliyesi icin 6 ana iskele arasinda. Konumlar OSM'den:
-#   Kadikoy (Besiktas) Iskelesi - way 45850306, Sehir Hatlari
-#   Bostanci Iskelesi           - node 12606510007, Sehir Hatlari
-# 2023 depremlerinde liman arka alanlarinda oturma erisimi kisitladi; iskele
-# hasar olasiligi icin Kadikoy'e ozgu bir kaynak bulunamadi -> varsayim.
-ISKELELER = {"Kadıköy İskelesi": (40.991737, 29.021583),
-             "Bostancı İskelesi": (40.951563, 29.094256)}
+# Deniz yoluyla takviye: giris noktalari ilceye ozgu (src/ilce.py AYARLAR).
+# Kadikoy: AFAD tahliye planinda (2025 basin haberleri) Kadikoy ve Bostanci
+# deniz tahliyesi icin 6 ana iskele arasinda. 2023 depremlerinde liman arka
+# alanlarinda oturma erisimi kisitladi; iskele hasar olasiligi icin ilceye ozgu
+# bir kaynak bulunamadi -> varsayim.
+ISKELELER = AYAR["iskeleler"]
 ISKELE_KULLANILAMAZ_P = P("ISKELE_KULLANILAMAZ_P")   # her iskele icin bagimsiz
 DENIZ_TAKVIYE_SAAT = DIS_TAKVIYE_SAAT   # karayolu takviyesiyle ayni saat:
                                         # yalnizca GIRIS NOKTASININ etkisi olculur
 
 POLITIKALAR = ["en_yakin", "en_agir_once"]
 KAPASITE_SENARYOLARI = ["nobetci", "izinli_cagrisi", "dis_takviye", "deniz_takviye"]
+# Belediyenin kendi arama kurtarma ekibi (ilceye ozgu; src/ilce.py). Senaryo:
+# izinli personel cagrisi + belediye ekipleri (yalnizca ilce icindeki binalara).
+BELEDIYE = AYAR.get("belediye_ekibi")
+BELEDIYE_KATILIM = P("BELEDIYE_EKIP_KATILIM")   # olay aninda goreve gelebilen pay
+BELEDIYE_SAAT = P("BELEDIYE_EKIP_SAAT")         # toplanip sahaya cikis (saat)
+BELEDIYE_HAFIF_VERIM = P("BELEDIYE_HAFIF_VERIM")  # hafif seviye / orta seviye verimi
+if BELEDIYE:
+    KAPASITE_SENARYOLARI.append("belediye_ekibi")
+    BELEDIYE_EKIP = BELEDIYE_KATILIM * (BELEDIYE["orta_kisi"] + BELEDIYE_HAFIF_VERIM
+                                        * BELEDIYE["hafif_kisi"]) / P("EKIP_KISI")
 # Mahalle bazinda karsilastirilacak kombinasyonlar
 MAHALLE_KOMBINASYONLARI = [("en_agir_once", "izinli_cagrisi"),
                            ("en_agir_once", "dis_takviye"),
                            ("en_agir_once", "deniz_takviye")]
+if BELEDIYE:
+    MAHALLE_KOMBINASYONLARI.append(("en_agir_once", "belediye_ekibi"))
 # Mahalle haritasi icin: dis yardima guvenmeyen, ilcenin kendi imkanlariyla
 # ulasilabilecek en iyi senaryo (dis_takviye her mahallede %100'e doyuyor)
 REFERANS = ("en_agir_once", "izinli_cagrisi")
@@ -130,10 +140,10 @@ rota_mod = None   # hazirla() sonrasi 03 modulu (kapanma_ornekle icin)
 
 def hazirla(tsunami=None):
     global rota_mod
-    rota = modul("03_kadikoy_rota_analizi.py", "rota")
+    rota = modul("03_rota_analizi.py", "rota")
     rota_mod = rota
     rota.TSUNAMI_SENARYO = tsunami      # yol kapanmalarina tsunami payi eklenir
-    kap = modul("04_kadikoy_kapasite_analizi.py", "kap")
+    kap = modul("04_kapasite_analizi.py", "kap")
 
     meta = json.loads((RAW / "indirme_bilgisi.json").read_text(encoding="utf-8"))
     ilceler = gpd.read_file(RAW / "osm" / "istanbul_ilceler.geojson")
@@ -163,7 +173,7 @@ def hazirla(tsunami=None):
 
     log(f"   {len(istasyon)} istasyon: " + ", ".join(
         f"{a} ({e:.1f} ekip)" for a, e in zip(istasyon["ad"], istasyon["ekip"])))
-    log(f"   {len(mah)} mahalle (Kadikoy {int((mah['ilce'] == ILCE).sum())}), "
+    log(f"   {len(mah)} mahalle ({ILCE} {int((mah['ilce'] == ILCE).sum())}), "
         f"beklenen talep: {mah['cok_agir_hasarli_bina_sayisi'].sum()} cok agir + "
         f"{kap.AGIR_PAYI:.0%} x {mah['agir_hasarli_bina_sayisi'].sum()} agir hasarli")
     return istasyon, mah, mah_dugum, k, idx, dugum, kap.AGIR_PAYI
@@ -264,7 +274,7 @@ def ekip_sayilari(rng, istasyon):
 
 
 def simule_et(olay, D_satir, D, ist_dugum, ekipler, politika, kapasite,
-              acik_iskele_dugum=()):
+              acik_iskele_dugum=(), belediye=None):
     """Olay listesi uzerinde bir politika + kapasite senaryosu kosar.
     D: (benzersiz olay dugumu x tum dugumler) seyahat suresi (sn)."""
     n = len(olay["dugum"])
@@ -274,15 +284,15 @@ def simule_et(olay, D_satir, D, ist_dugum, ekipler, politika, kapasite,
     sira = 0
     yigin = []
 
-    def ekle(t, dugum_i, adet):
+    def ekle(t, dugum_i, adet, kisitli=False):
         nonlocal sira
         for _ in range(int(adet)):
-            heapq.heappush(yigin, (t, sira, dugum_i))
+            heapq.heappush(yigin, (t, sira, dugum_i, kisitli))
             sira += 1
 
     for d, e in zip(ist_dugum, ekipler):
         ekle(0.0, d, e)
-    if kapasite in ("izinli_cagrisi", "dis_takviye", "deniz_takviye"):
+    if kapasite in ("izinli_cagrisi", "dis_takviye", "deniz_takviye", "belediye_ekibi"):
         for d, e in zip(ist_dugum, ekipler):
             ekle(IZINLI_SAAT, d, round(e * (IZINLI_CARPAN - 1)))
 
@@ -300,12 +310,20 @@ def simule_et(olay, D_satir, D, ist_dugum, ekipler, politika, kapasite,
         else:
             dagit(ist_dugum, DIS_TAKVIYE_SAAT)      # iki iskele de kapali -> karayolu
 
+    # belediye = (merkez dugumu, ekip sayisi, ilce ici olay maskesi)
+    ilce_maske = None
+    if kapasite == "belediye_ekibi" and belediye is not None:
+        b_dugum, b_ekip, ilce_maske = belediye
+        ekle(BELEDIYE_SAAT, b_dugum, b_ekip, kisitli=True)
+
     oncelik = olay["oncelik"]
     while yigin:
-        t, _, konum = heapq.heappop(yigin)
+        t, _, konum, kisitli = heapq.heappop(yigin)
         if t > SIM_SAAT or not bekliyor.any():
             break
-        aday = np.flatnonzero(bekliyor)
+        aday = np.flatnonzero(bekliyor & ilce_maske if kisitli else bekliyor)
+        if not len(aday):
+            continue          # belediye ekibi: ilcede bekleyen bina kalmadi
         sure = D[satir[aday], konum] / 3600
         ok = np.isfinite(sure)
         if not ok.any():
@@ -320,7 +338,7 @@ def simule_et(olay, D_satir, D, ist_dugum, ekipler, politika, kapasite,
         varis[hedef] = t + sure[j]
         bekliyor[hedef] = False
         heapq.heappush(yigin, (varis[hedef] + olay["servis"][hedef], sira,
-                               olay["dugum"][hedef]))
+                               olay["dugum"][hedef], kisitli))
         sira += 1
     return varis
 
@@ -385,6 +403,18 @@ def main():
     iskele_dugum = np.asarray(j)
     for ad, m_ in zip(iskele_ad, mesafe):
         log(f"   {ad}: en yakin yol dugumu {m_:.0f} m")
+    # Belediye arama kurtarma merkezi (varsa)
+    belediye_dugum = None
+    rng_bel = np.random.default_rng(args.tohum + 31)
+    if BELEDIYE:
+        bp = gpd.GeoSeries(gpd.points_from_xy([BELEDIYE["konum"][1]], [BELEDIYE["konum"][0]]),
+                           crs=4326).to_crs(UTM)
+        m_, j_ = cKDTree(np.c_[dxy.x, dxy.y]).query(np.c_[bp.x, bp.y])
+        belediye_dugum = int(j_[0])
+        log(f"   {BELEDIYE['ad']}: {BELEDIYE_EKIP:.1f} ekip esdegeri "
+            f"({BELEDIYE['orta_kisi']} orta + {BELEDIYE['hafif_kisi']} hafif seviye kisi, "
+            f"katilim %{100 * BELEDIYE_KATILIM:.0f}, {BELEDIYE_SAAT:g}. saatte), "
+            f"merkez en yakin yol dugumu {m_[0]:.0f} m")
     # Iskele kullanilamama olasiligi: temel deprem hasari + (varsa) tsunami
     p_iskele = np.full(len(iskele_ad), ISKELE_KULLANILAMAZ_P)
     if args.tsunami:
@@ -425,6 +455,11 @@ def main():
         D = dijkstra(M, directed=False, indices=benzersiz)
         ekipler = ekip_sayilari(rng, istasyon)
         kad = np.isin(olay["mahalle"], list(kadikoy_mi))
+        bel = None
+        if BELEDIYE:
+            n_bel = int(np.floor(BELEDIYE_EKIP)
+                        + (rng_bel.random() < BELEDIYE_EKIP - np.floor(BELEDIYE_EKIP)))
+            bel = (belediye_dugum, n_bel, kad)
         cok = olay["oncelik"] == 1
         iskele_acik = rng_iskele.random(len(iskele_ad)) >= p_iskele
         acik_ad = "+".join(a.split()[0] for a, o in zip(iskele_ad, iskele_acik) if o) \
@@ -432,19 +467,19 @@ def main():
 
         for c in kombinasyonlar:
             v = simule_et(olay, satir, D, ist_dugum, ekipler, *c,
-                          acik_iskele_dugum=iskele_dugum[iskele_acik])
+                          acik_iskele_dugum=iskele_dugum[iskele_acik], belediye=bel)
             vk = v[kad]
             satir_ozet = {"tekrar": r, "politika": c[0], "kapasite": c[1],
-                          "olay_tumu": len(v), "olay_kadikoy": int(kad.sum()),
+                          "olay_tumu": len(v), f"olay_{SLUG}": int(kad.sum()),
                           "ekip_baslangic": int(ekipler.sum()),
                           "olay_tsunami": int((olay["kaynak"] == 1).sum()),
                           "acik_iskele": acik_ad}
             tsu = olay["kaynak"] == 1
-            gruplar = [("kadikoy", kad), ("kadikoy_cok_agir", kad & cok),
-                       ("kadikoy_agir", kad & ~cok)]
+            gruplar = [(SLUG, kad), (f"{SLUG}_cok_agir", kad & cok),
+                       (f"{SLUG}_agir", kad & ~cok)]
             if tsu_hazir:
-                gruplar += [("kadikoy_deprem_cok_agir", kad & cok & ~tsu),
-                            ("kadikoy_tsunami_cok_agir", kad & cok & tsu)]
+                gruplar += [(f"{SLUG}_deprem_cok_agir", kad & cok & ~tsu),
+                            (f"{SLUG}_tsunami_cok_agir", kad & cok & tsu)]
             for etiket, maske in gruplar:
                 vv = v[maske]
                 if vv.size == 0:      # bu tekrarda o turden olay yok -> ortalamaya katma
@@ -474,7 +509,7 @@ def main():
     # --- Ozet ---
     log("3/4 - Sonuclar ozetleniyor...")
     tum = pd.DataFrame([s for c in kombinasyonlar for s in kayit[c]])
-    metrikler = [c for c in tum.columns if c.startswith("kadikoy")]
+    metrikler = [c for c in tum.columns if c.startswith(SLUG)]
     def kotu5(s):
         """En dusuk %5 tekrarin ortalamasi (orana dayali metriklerde en kotu durum)."""
         s = s.dropna()
@@ -488,13 +523,13 @@ def main():
                      for m, s in ozet.columns]]
     cikti_dizini = PROJE / args.cikti_dizini if args.cikti_dizini else PROC
     cikti_dizini.mkdir(parents=True, exist_ok=True)
-    ozet.round(4).to_csv(cikti_dizini / f"kadikoy_dagitim_ozet{SONEK}{args.cikti_eki}.csv",
+    ozet.round(4).to_csv(cikti_dizini / f"{SLUG}_dagitim_ozet{SONEK}{args.cikti_eki}.csv",
                          encoding="utf-8-sig")
     if args.hafif:
         for (kap, pol), s in ozet.iterrows():
-            log(f"  {kap:15s} {pol:13s} | cok agir 72s %{100 * s['kadikoy_cok_agir_72s_oran_ort']:.1f}"
-                f" | medyan {s['kadikoy_cok_agir_medyan_saat_ort']:.1f} sa | tum 72s "
-                f"%{100 * s['kadikoy_72s_oran_ort']:.1f}")
+            log(f"  {kap:15s} {pol:13s} | cok agir 72s %{100 * s[f'{SLUG}_cok_agir_72s_oran_ort']:.1f}"
+                f" | medyan {s[f'{SLUG}_cok_agir_medyan_saat_ort']:.1f} sa | tum 72s "
+                f"%{100 * s[f'{SLUG}_72s_oran_ort']:.1f}")
         return
 
     mkd = pd.DataFrame(mah_kayit)
@@ -509,24 +544,24 @@ def main():
     mah_sonuc = mah_sonuc.join(pivot)
     mah_sonuc.drop(columns="geometry").sort_values(
         f"medyan_saat_{REFERANS[1]}", ascending=False).round(3).to_csv(
-        PROC / f"kadikoy_dagitim_mahalle{SONEK}.csv", index=False, encoding="utf-8-sig")
+        PROC / f"{SLUG}_dagitim_mahalle{SONEK}.csv", index=False, encoding="utf-8-sig")
 
     log("4/4 - Grafik ve harita olusturuluyor...")
     grafik(egriler, saat_izgara, tum)
     harita(mah_sonuc)
 
-    log(f"\n=== KADIKOY ({args.tekrar} tekrar ortalamasi; parantez: %5-%95 araligi) ===")
-    log(f"Tekrar basina olay: Kadikoy ort {tum['olay_kadikoy'].mean():.0f}, "
+    log(f"\n=== {ILCE.upper()} ({args.tekrar} tekrar ortalamasi; parantez: %5-%95 araligi) ===")
+    log(f"Tekrar basina olay: {ILCE} ort {tum[f'olay_{SLUG}'].mean():.0f}, "
         f"tum bolge {tum['olay_tumu'].mean():.0f}; baslangic ekip "
         f"{tum['ekip_baslangic'].mean():.1f}")
     for (kap, pol), s in ozet.iterrows():
         def f(m):
             return (f"%{100 * s[m + '_ort']:.0f} "
                     f"({100 * s[m + '_p05']:.0f}-{100 * s[m + '_p95']:.0f})")
-        log(f"  {kap:15s} {pol:13s} | cok agir: 24s {f('kadikoy_cok_agir_24s_oran')}, "
-            f"72s {f('kadikoy_cok_agir_72s_oran')} | tum binalar 72s "
-            f"{f('kadikoy_72s_oran')} | cok agir medyan "
-            f"{s['kadikoy_cok_agir_medyan_saat_ort']:.0f} s")
+        log(f"  {kap:15s} {pol:13s} | cok agir: 24s {f(f'{SLUG}_cok_agir_24s_oran')}, "
+            f"72s {f(f'{SLUG}_cok_agir_72s_oran')} | tum binalar 72s "
+            f"{f(f'{SLUG}_72s_oran')} | cok agir medyan "
+            f"{s[f'{SLUG}_cok_agir_medyan_saat_ort']:.0f} s")
     log(f"\nReferans ({REFERANS[0]}, {REFERANS[1]}) - cok agir hasarlilara ilk ulasma "
         f"suresi en uzun mahalleler:")
     for _, r in mah_sonuc.sort_values("cok_agir_medyan", ascending=False).head(8).iterrows():
@@ -539,8 +574,8 @@ def deniz_karsilastirma(tum, mah_sonuc, mkd):
     """Ayni tekrarlarda: dis takviye karayoluyla istasyonlara mi, denizden
     iskelelere mi gelsin? Iskele durumuna gore kirilim."""
     pol = "en_agir_once"
-    m = ["kadikoy_cok_agir_24s_oran", "kadikoy_cok_agir_medyan_saat",
-         "kadikoy_agir_72s_oran", "kadikoy_72s_oran"]
+    m = [f"{SLUG}_cok_agir_24s_oran", f"{SLUG}_cok_agir_medyan_saat",
+         f"{SLUG}_agir_72s_oran", f"{SLUG}_72s_oran"]
     kara = tum[(tum["kapasite"] == "dis_takviye") & (tum["politika"] == pol)]
     deniz = tum[(tum["kapasite"] == "deniz_takviye") & (tum["politika"] == pol)]
     j = deniz.merge(kara, on="tekrar", suffixes=("_deniz", "_kara"))
@@ -564,7 +599,7 @@ def deniz_karsilastirma(tum, mah_sonuc, mkd):
         for ad, f in list(fark.items())[:5] + list(fark.items())[-3:]:
             log(f"    {ad:13s} {f:+5.1f}  (kara {d.at[ad, 'medyan_saat_dis_takviye']:.0f}"
                 f" -> deniz {d.at[ad, 'medyan_saat_deniz_takviye']:.0f})")
-    j.to_csv(PROC / f"kadikoy_deniz_karayolu_karsilastirma{SONEK}.csv", index=False,
+    j.to_csv(PROC / f"{SLUG}_deniz_karayolu_karsilastirma{SONEK}.csv", index=False,
              encoding="utf-8-sig")
 
 
@@ -574,9 +609,10 @@ def deniz_karsilastirma(tum, mah_sonuc, mkd):
 ETIKET = {"nobetci": "Yalnızca nöbetçi vardiya",
           "izinli_cagrisi": f"+ izinli personel ({IZINLI_SAAT}. saat)",
           "dis_takviye": f"+ {DIS_TAKVIYE_EKIP} dış ekip karayoluyla ({DIS_TAKVIYE_SAAT}. sa)",
-          "deniz_takviye": f"+ {DIS_TAKVIYE_EKIP} dış ekip denizden ({DENIZ_TAKVIYE_SAAT}. sa)"}
+          "deniz_takviye": f"+ {DIS_TAKVIYE_EKIP} dış ekip denizden ({DENIZ_TAKVIYE_SAAT}. sa)",
+          "belediye_ekibi": "+ izinli + belediye arama kurtarma ekibi"}
 RENK = {"nobetci": "#d7301f", "izinli_cagrisi": "#fc8d59", "dis_takviye": "#1a9850",
-        "deniz_takviye": "#2166ac"}
+        "deniz_takviye": "#2166ac", "belediye_ekibi": "#762a83"}
 CIZGI = {"en_yakin": "--", "en_agir_once": "-"}
 
 
@@ -591,7 +627,7 @@ def grafik(egriler, saat, tum):
                           f"{'en ağır önce' if pol == 'en_agir_once' else 'en yakın önce'}")
         ax.axvline(72, color="#555", lw=1, ls=":")
         ax.text(73, 3, "72. saat", color="#555", fontsize=9)
-        ax.set_title(f"Kadıköy – {baslik}", fontsize=12)
+        ax.set_title(f"{ILCE} – {baslik}", fontsize=12)
         ax.set_xlabel("Depremden sonra geçen süre (saat)")
         ax.set_xlim(0, SIM_SAAT)
         ax.set_ylim(0, 100)
@@ -603,7 +639,7 @@ def grafik(egriler, saat, tum):
                  f" · {n} tekrar ortalaması · "
                  f"bina başı ort. {KURTARMA_SAAT:.0f} saat çalışma", fontsize=11)
     fig.tight_layout()
-    yol = ORNEK / f"kadikoy_dagitim_egrileri{SONEK}.png"
+    yol = ORNEK / f"{SLUG}_dagitim_egrileri{SONEK}.png"
     fig.savefig(yol, dpi=130)
     plt.close(fig)
     log(f"   Grafik: {yol.relative_to(PROJE)}")
@@ -638,10 +674,10 @@ def harita(mah_sonuc):
       <span style="color:#fee08b">■</span> 24-36 sa
       <span style="color:#fc8d59">■</span> 36-48 sa
       <span style="color:#d73027">■</span> &gt;48 sa<br>
-      <span style="color:#666">src/05_kadikoy_dagitim_simulasyonu.py</span>
+      <span style="color:#666">src/05_dagitim_simulasyonu.py</span>
     </div>"""
     m.get_root().html.add_child(folium.Element(lejant))
-    yol = ORNEK / f"kadikoy_dagitim_haritasi{SONEK}.html"
+    yol = ORNEK / f"{SLUG}_dagitim_haritasi{SONEK}.html"
     m.save(yol)
     log(f"   Harita: {yol.relative_to(PROJE)}")
 

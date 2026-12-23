@@ -2315,5 +2315,66 @@
     "29.0519957"
    ]
   }
- ]
+ ],
+ "Davutpaşa Caddesi Parkı, Maltepe, Zeytinburnu, İstanbul": [],
+ "Davutpaşa Caddesi Parkı, Zeytinburnu, İstanbul": [],
+ "Şehit Ömer Can Katar İlkokulu Bahçesi, Maltepe, Zeytinburnu, İstanbul": [],
+ "Şehit Ömer Can Katar İlkokulu, Zeytinburnu, İstanbul": [],
+ "YILDIZ PARKI, Veliefendi, Zeytinburnu, İstanbul": [],
+ "YILDIZ PARKI, Zeytinburnu, İstanbul": [],
+ "Zübeyde Hanım Parkı , Kazlıçeşme, Zeytinburnu, İstanbul": [],
+ "Zübeyde Hanım Parkı, Zeytinburnu, İstanbul": [],
+ "OKULLAR BÖLGESİ, Sümer, Zeytinburnu, İstanbul": [],
+ "OKULLAR BÖLGESİ, Zeytinburnu, İstanbul": [],
+ "İSTASYON/ABAY KUNANBAYOĞLU MEYDANI, Yenidoğan, Zeytinburnu, İstanbul": [],
+ "İSTASYON/ABAY KUNANBAYOĞLU MEYDANI, Zeytinburnu, İstanbul": [],
+ "ZEYTİNBURNU KIZ ANADOLU İMAM HATİP LİSESİ, Kazlıçeşme, Zeytinburnu, İstanbul": [],
+ "ZEYTİNBURNU KIZ ANADOLU İMAM HATİP LİSESİ, Zeytinburnu, İstanbul": [],
+ "HALUK ÜNDEĞER İLKOKULU, Seyitnizam, Zeytinburnu, İstanbul": [],
+ "HALUK ÜNDEĞER İLKOKULU, Zeytinburnu, İstanbul": [],
+ "AYVANSARAY ÜNV. BAHÇESİ, Kazlıçeşme, Zeytinburnu, İstanbul": [],
+ "AYVANSARAY ÜNV., Zeytinburnu, İstanbul": [],
+ "ABAY İMAM HATİP LİSESİ, Kazlıçeşme, Zeytinburnu, İstanbul": [],
+ "ABAY İMAM HATİP LİSESİ, Zeytinburnu, İstanbul": [],
+ "TERCÜMAN SİTESİ E5 YANYOL, Merkezefendi, Zeytinburnu, İstanbul": [],
+ "TERCÜMAN SİTESİ E5 YANYOL, Zeytinburnu, İstanbul": [],
+ "MERKEZEVELERİ ÇARŞISI, Seyitnizam, Zeytinburnu, İstanbul": [],
+ "MERKEZEVELERİ ÇARŞISI, Zeytinburnu, İstanbul": [],
+ "GELİŞİM SİTESİ YANI YEŞİL ALAN, Seyitnizam, Zeytinburnu, İstanbul": [],
+ "GELİŞİM SİTESİ YEŞİL ALAN, Zeytinburnu, İstanbul": [],
+ "Belgradkapı Sosyal Tesisleri ve 700. Yıl Parkı, Kazlıçeşme, Zeytinburnu, İstanbul": [],
+ "Belgradkapı Sosyal Tesisleri ve 700. Yıl Parkı, Zeytinburnu, İstanbul": [],
+ "ŞEHİTLER PARKI, Seyitnizam, Zeytinburnu, İstanbul": [
+  {
+   "place_id": 59915279,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 12346493298,
+   "lat": "41.0085650",
+   "lon": "28.9105750",
+   "category": "highway",
+   "type": "bus_stop",
+   "place_rank": 30,
+   "importance": 8.147783627064954e-05,
+   "addresstype": "highway",
+   "name": "Şehitler Parkı",
+   "display_name": "Şehitler Parkı, Yunus Emre Caddesi, Ambarlar, Seyitnizam Mahallesi, Zeytinburnu, İstanbul, Marmara Bölgesi, 34015, Türkiye",
+   "boundingbox": [
+    "41.0085150",
+    "41.0086150",
+    "28.9105250",
+    "28.9106250"
+   ]
+  }
+ ],
+ "SEYİTNİZAM PARKI, Seyitnizam, Zeytinburnu, İstanbul": [],
+ "SEYİTNİZAM PARKI, Zeytinburnu, İstanbul": [],
+ "PANAROMA 1453 PARKI, Merkezefendi, Zeytinburnu, İstanbul": [],
+ "PANAROMA 1453 PARKI, Zeytinburnu, İstanbul": [],
+ "TOPKAPI KÜLTÜR PARKI, Maltepe, Zeytinburnu, İstanbul": [],
+ "TOPKAPI KÜLTÜR PARKI, Zeytinburnu, İstanbul": [],
+ "STAD PARKI, Telsiz, Zeytinburnu, İstanbul": [],
+ "STAD PARKI, Zeytinburnu, İstanbul": [],
+ "ZEYTİNBURNU 15 TEMMUZ MEYDANI, Beştelsiz, Zeytinburnu, İstanbul": [],
+ "ZEYTİNBURNU 15 TEMMUZ MEYDANI, Zeytinburnu, İstanbul": []
 }

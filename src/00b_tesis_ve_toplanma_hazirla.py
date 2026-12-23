@@ -49,7 +49,8 @@ IBB = RAW / "ibb"
 OSM = RAW / "osm"
 OUT = PROJE / "data" / "processed"
 
-ILCE = "Kadıköy"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ilce import ILCE, SLUG, AYAR  # noqa: E402,F401  (hedef ilce)
 UTM = 32635  # metre cinsinden islemler icin
 
 IBB_KAYNAKLAR = {
@@ -81,14 +82,18 @@ IBB_KAYNAKLAR = {
 }
 KAYMAKAMLIK_PDF_URL = ("https://www.kadikoy.gov.tr/kurumlar/kadikoy.gov.tr/haberler/"
                        "Global/Toplanma-Alanlari/TOPLANMA-ALANLARI-18102021-2.pdf")
-KAYMAKAMLIK_PDF = RAW / "kadikoy_kaymakamlik_toplanma_alanlari_2021.pdf"
+KAYMAKAMLIK_PDF = RAW / f"{SLUG}_kaymakamlik_toplanma_alanlari_2021.pdf"
+# Zeytinburnu: Belediye Afet ve Acil Durum Yonetim Merkezi'nin toplanma alani
+# listesi (sayfali HTML; ad, alan tipi, mahalle; koordinat yok)
+ZB_TOPLANMA_URL = "https://afet.zeytinburnu.bel.tr/toplanma-alanlari/"
+ZB_TOPLANMA_HAM = RAW / "zeytinburnu_belediye_toplanma_alanlari.csv"
 
 OVERPASS_SUNUCULARI = [
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
 ]
-OSM_ISIMLI = OSM / "kadikoy_isimli_alanlar.geojson"
+OSM_ISIMLI = OSM / f"{SLUG}_isimli_alanlar.geojson"
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 NOMINATIM_CACHE = RAW / "nominatim_cache.json"
 USER_AGENT = "istanbul-deprem-yardim-rotasi/1.0 (acik kaynak arastirma)"
@@ -164,7 +169,7 @@ def sade(s) -> str:
 
 GENEL_KELIMELER = {"park", "parki", "parklari", "bahcesi", "bahce", "alan", "alani",
                    "yesil", "yesi", "avlusu", "yani", "karsisi", "on", "onu", "mh",
-                   "ve", "kadikoy", "istanbul", "ozel", "cocuk", "oyun", "tc"}
+                   "ve", "kadikoy", "zeytinburnu", "istanbul", "ozel", "cocuk", "oyun", "tc"}
 
 
 def _normalle(s):
@@ -245,7 +250,7 @@ def kaynaklari_indir():
         if not yol.exists():
             log(f"   indiriliyor: {ad}")
             yol.write_bytes(http_getir(url).content)
-    if not KAYMAKAMLIK_PDF.exists():
+    if AYAR["toplanma_kaynak"] == "kaymakamlik_pdf" and not KAYMAKAMLIK_PDF.exists():
         log("   indiriliyor: Kaymakamlik toplanma alanlari PDF")
         KAYMAKAMLIK_PDF.write_bytes(http_getir(KAYMAKAMLIK_PDF_URL).content)
 
@@ -323,6 +328,49 @@ def pdf_listesi():
     return df
 
 
+def zeytinburnu_belediye_listesi():
+    """afet.zeytinburnu.bel.tr toplanma alani sayfalarini okur (bir kez indirip
+    data/raw/'a yazar; yenilemek icin CSV'yi silin)."""
+    import html as _html
+    if not ZB_TOPLANMA_HAM.exists():
+        kayit, sayfa = [], 1
+        while True:
+            url = ZB_TOPLANMA_URL + (f"page/{sayfa}/" if sayfa > 1 else "")
+            r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=60)
+            if r.status_code == 404:
+                break
+            r.raise_for_status()
+            t = re.sub(r"<script.*?</script>|<style.*?</style>", "", r.text, flags=re.S)
+            t = _html.unescape(re.sub(r"<[^>]+>", "|", t))
+            t = re.sub(r"(\|\s*)+", "|", t)
+            # kart: |<tip>|<ad>|<mahalle> Mah. Zeytinburnu|
+            yeni = re.findall(r"\|([^|]{3,40}?)\s*\|([^|]{3,150}?)\|\s*([^|]*?)\s*Mah\. "
+                              r"Zeytinburnu", t)
+            yeni = [y for y in yeni if "Tüm" not in y[0]]
+            if not yeni:
+                break
+            kayit += [{"tip": a.strip(), "ad": b.strip(), "mahalle_pdf": c.strip()}
+                      for a, b, c in yeni]
+            sayfa += 1
+            time.sleep(1)
+        df = pd.DataFrame(kayit).drop_duplicates(["ad", "mahalle_pdf"])
+        df.to_csv(ZB_TOPLANMA_HAM, index=False, encoding="utf-8-sig")
+        log(f"   belediye sitesinden {len(df)} alan okundu ({sayfa - 1} sayfa)")
+    df = pd.read_csv(ZB_TOPLANMA_HAM, encoding="utf-8-sig").fillna("")
+    df = df.reset_index(drop=True)
+    df.insert(0, "sn", df.index + 1)
+    df["mahalle_anahtar"] = df["mahalle_pdf"].map(lambda s: sade(s).replace(" ", ""))
+    return df
+
+
+def toplanma_listesi():
+    if AYAR["toplanma_kaynak"] == "kaymakamlik_pdf":
+        return pdf_listesi()
+    if AYAR["toplanma_kaynak"] == "zeytinburnu_belediye":
+        return zeytinburnu_belediye_listesi()
+    raise SystemExit(f"Bilinmeyen toplanma kaynagi: {AYAR['toplanma_kaynak']}")
+
+
 # -----------------------------------------------------------------
 # 2) IBB YESIL ALANLARI + OSM ISIMLI ALANLARLA ESLESTIR
 # -----------------------------------------------------------------
@@ -386,7 +434,7 @@ def sorgu_varyantlari(ad, mahalle):
     kisa = re.sub(r"\b(Bahçesi|Avlusu|Önü|Yanı|ve Boş Arazi|ve Yanı Parkı)\b", "",
                   temiz, flags=re.I)
     kisa = re.sub(r"\s+", " ", kisa).strip()
-    v = [f"{temiz}, {mahalle}, Kadıköy, İstanbul", f"{kisa}, Kadıköy, İstanbul"]
+    v = [f"{temiz}, {mahalle}, {ILCE}, İstanbul", f"{kisa}, {ILCE}, İstanbul"]
     return list(dict.fromkeys(v))
 
 
@@ -430,7 +478,8 @@ def nominatim_eslestir(df, mah, bulunanlar):
 
 # Excel (CSV degil): Turkce Excel ondalik virgulu CSV ayiriciyla karistirip
 # koordinatlari bozuyor.
-ELLE_XLSX = PROJE / "data" / "manual" / "toplanma_alanlari_elle_konum.xlsx"
+ELLE_XLSX = PROJE / "data" / "manual" / ("toplanma_alanlari_elle_konum.xlsx" if SLUG == "kadikoy"
+                                         else f"{SLUG}_toplanma_alanlari_elle_konum.xlsx")
 ELLE_KOLONLAR = {"SN": "sn", "Enlem (lat)": "lat", "Boylam (lon)": "lon",
                  "Not": "not", "Doğrulama": "dogrulama",
                  "Doğrulama Notu": "dogrulama_notu"}
@@ -485,8 +534,8 @@ def elle_sablonu_olustur(eksik):
 
 
 def toplanma_alanlari(mah):
-    log("1/5 - Kaymakamlik toplanma alani listesi okunuyor...")
-    df = pdf_listesi()
+    log(f"1/5 - Toplanma alani listesi okunuyor ({AYAR['toplanma_kaynak_adi']})...")
+    df = toplanma_listesi()
     eslesmeyen_mah = set(df["mahalle_anahtar"]) - set(mah["anahtar"])
     log(f"   {len(df)} alan, {df['mahalle_pdf'].nunique()} mahalle"
         + (f" (OSM'de karsiligi olmayan: {eslesmeyen_mah})" if eslesmeyen_mah else ""))
@@ -518,13 +567,13 @@ def toplanma_alanlari(mah):
     bulunan = df[df.index.isin(list(bul))].copy()
     gdf = gpd.GeoDataFrame(bulunan, geometry=[bul[i]["geometry"] for i in bulunan.index],
                            crs=4326)
-    gdf["kaynak"] = "Kadıköy Kaymakamlığı Toplanma Alanları Listesi (18.10.2021)"
+    gdf["kaynak"] = AYAR["toplanma_kaynak_adi"]
     # dogrulandi=False olanlar haritada gosterilir ama rota analizinde KULLANILMAZ
     kolonlar = ["sn", "mahalle", "ad", "yontem", "eslesen_ad", "isim_skoru", "alan_m2",
                 "dogrulandi", "dogrulama_notu", "kaynak", "geometry"]
-    gdf[kolonlar].to_file(OUT / "kadikoy_toplanma_alanlari.geojson", driver="GeoJSON")
+    gdf[kolonlar].to_file(OUT / f"{SLUG}_toplanma_alanlari.geojson", driver="GeoJSON")
     eksik = df[~df.index.isin(list(bul))][["sn", "mahalle_pdf", "ad"]]
-    eksik.to_csv(OUT / "kadikoy_toplanma_alanlari_eksik.csv",
+    eksik.to_csv(OUT / f"{SLUG}_toplanma_alanlari_eksik.csv",
                  index=False, encoding="utf-8-sig")
     elle_sablonu_olustur(eksik)
     n_dog = int(gdf["dogrulandi"].sum())
@@ -618,7 +667,7 @@ def mudahale_tesisleri(ilce, mah):
 
     # Polis (OSM - IBB'de yok). OSM tesis dosyasi genis yol agi alanini kapsar;
     # polisi yalnizca ilce + 700 m icinde tutuyoruz.
-    o = gpd.read_file(OSM / "kadikoy_tesisler.geojson")
+    o = gpd.read_file(OSM / f"{SLUG}_tesisler.geojson")
     p = o[(o["tur"] == "polis") & o.within(tampon(ilce, 700))]
     parcalar.append(gpd.GeoDataFrame({
         "ad": p["name"].fillna("Polis (isimsiz)").values, "tur": "polis",
@@ -627,7 +676,7 @@ def mudahale_tesisleri(ilce, mah):
 
     t = gpd.GeoDataFrame(pd.concat(parcalar, ignore_index=True), crs=4326)
     t["ilce_ici"] = t.within(ilce.union_all())
-    t.to_file(OUT / "kadikoy_mudahale_tesisleri.geojson", driver="GeoJSON")
+    t.to_file(OUT / f"{SLUG}_mudahale_tesisleri.geojson", driver="GeoJSON")
     for tur, grup in t.groupby("tur"):
         log(f"   {tur:9s}: {len(grup):3d} (ilce ici {grup['ilce_ici'].sum()})")
     return t
@@ -644,7 +693,7 @@ def acil_yollar(ilce):
     y = y[y.intersects(tampon(ilce, TAMPON_ACIL_YOL_M))]
     y = y[["YOL_ISMI", "ILCE_ADI", "MAHALLE_ADI", "UZUNLUK", "TIP", "UKOME_GIRIS",
            "geometry"]]
-    y.to_file(OUT / "kadikoy_acil_ulasim_yollari.geojson", driver="GeoJSON")
+    y.to_file(OUT / f"{SLUG}_acil_ulasim_yollari.geojson", driver="GeoJSON")
     log(f"   {len(y)} yol parcasi, toplam {y.to_crs(UTM).length.sum() / 1000:.1f} km")
 
 

@@ -1,0 +1,6 @@
+﻿agirlik_seti,spearman_mevcut_ile,ilk5_ortusme,ilk5
+mevcut (0.45/0.35/0.20),1.0,5,"Çırpıcı, Telsiz, Nuripaşa, Veliefendi, Gökalp"
+esit (1/3),0.995,5,"Çırpıcı, Nuripaşa, Telsiz, Veliefendi, Gökalp"
+bina agirlikli (0.6/0.25/0.15),0.978,4,"Çırpıcı, Telsiz, Nuripaşa, Veliefendi, Sümer"
+insan agirlikli (0.3/0.5/0.2),0.978,5,"Çırpıcı, Nuripaşa, Telsiz, Veliefendi, Gökalp"
+altyapi agirlikli (0.3/0.3/0.4),0.995,5,"Çırpıcı, Nuripaşa, Telsiz, Veliefendi, Gökalp"

@@ -1,0 +1,12 @@
+﻿test,metrik,temel,test_deger,girdi_degisim,cikti_degisim,esneklik
+Yol kapanma olasılığı +5 puan,izinli_72s,0.1209,0.1218,1.4285714285714286,0.007444168734491414,0.0052109181141439895
+Yol kapanma olasılığı +5 puan,izinli_medyan_saat,inf,inf,1.4285714285714286,,
+Yol kapanma olasılığı +5 puan,alan_p90_ort_dk,3.323529411764706,3.7882352941176474,1.4285714285714286,0.13982300884955756,0.0978761061946903
+Ekip sayısı ×2,izinli_72s,0.1209,0.2349,1.0,0.9429280397022334,0.9429280397022334
+Ekip sayısı ×2,izinli_medyan_saat,inf,160.2606,1.0,,
+Ekip sayısı ×0.5,izinli_72s,0.1209,0.0589,-0.5,-0.5128205128205128,1.0256410256410255
+Ekip sayısı ×0.5,izinli_medyan_saat,inf,inf,-0.5,,
+Kurtarma süresi 3 saat,izinli_72s,0.1209,0.2294,-0.5,0.8974358974358975,-1.794871794871795
+Kurtarma süresi 3 saat,izinli_medyan_saat,inf,inf,-0.5,,
+Kurtarma süresi 9 saat,izinli_72s,0.1209,0.0843,0.5,-0.3027295285359801,-0.6054590570719602
+Kurtarma süresi 9 saat,izinli_medyan_saat,inf,inf,0.5,,

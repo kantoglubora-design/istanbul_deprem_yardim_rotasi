@@ -37,8 +37,8 @@ Ciktilar:
   examples/kadikoy_deprem_rota_haritasi.html
 
 Kullanim:
-    python src/03_kadikoy_rota_analizi.py               # 300 senaryo
-    python src/03_kadikoy_rota_analizi.py --senaryo 1000 --tohum 7
+    python src/03_rota_analizi.py               # 300 senaryo
+    python src/03_rota_analizi.py --senaryo 1000 --tohum 7
 """
 
 import argparse
@@ -65,7 +65,7 @@ PROJE = Path(__file__).resolve().parent.parent
 RAW = PROJE / "data" / "raw"
 PROC = PROJE / "data" / "processed"
 ORNEK = PROJE / "examples"
-ILCE = "Kadıköy"
+from ilce import ILCE, SLUG, AYAR, ilce_dizini, ornek_adi  # noqa: E402,F401  (hedef ilce)
 UTM = 32635
 
 # -----------------------------------------------------------------
@@ -82,6 +82,13 @@ HIZ_KMH_TABAN = {
     "service": 15,
 }
 HIZ_KMH = {k: v * P("HIZ_CARPANI") for k, v in HIZ_KMH_TABAN.items()}
+# Ana arter tikanikligi (Kobe 1995, Kahramanmaras 2023: sivil trafik ve kacan
+# araclar ana yollari tikadi). Yalnizca ana arterlerin hizini carpar; temel
+# senaryoda 1 (etkisiz), duyarlilik / senaryo kosularinda dusurulur.
+ANA_ARTERLER = {"motorway", "trunk", "primary", "secondary"}
+ANA_YOL_TIKANMA = P("ANA_YOL_TIKANMA_CARPANI")
+for _s in ANA_ARTERLER:
+    HIZ_KMH[_s] *= ANA_YOL_TIKANMA
 LINK_HIZ_FARKI = 10  # "_link" rampalari ana yoldan bu kadar yavas
 
 # Yola yikilan bir binanin yolu TAMAMEN kapatma olasiligi (yol sinifina gore).
@@ -93,7 +100,43 @@ ENKAZ_KAPATMA_TABAN = {
 }
 ENKAZ_KAPATMA = {k: min(1.0, v * P("ENKAZ_CARPANI"))
                  for k, v in ENKAZ_KAPATMA_TABAN.items()}
-BINA_CEPHE_M = P("BINA_CEPHE_M")       # veri: IBB bina sayisi / OSM yol uzunlugu
+# Bina basina cephe: parametre Kadikoy verisinden (34 m); diger ilceler ayni
+# yontemle hesaplanan ilce/Kadikoy oraniyla olceklenir (src/ilce.py).
+BINA_CEPHE_M = P("BINA_CEPHE_M") * AYAR.get("bina_cephe_orani", 1.0)
+
+# --- Enkaz yayilma modeli (DEPREM_ENKAZ_MODELI=yayilma, varsayilan) ---
+# Yikilan binanin enkazi cepheden sokaga r*H kadar yayilir (H = kat x 3 m);
+# Elbistan 2023 olcumleri (Korkmazyurek vd. 2025, Sustainability 17:1254;
+# 176 bina): on cephe enkaz mesafesi 3/4/5/6 katta 7.8/8.7/10.6/11.3 m
+# (r = 0.63-0.87), binalarin yarisindan fazlasi on cepheye yikildi.
+# Yol kapanir: enkaz sokakta W - GECIS genislik birakmayacak kadar ilerlerse.
+#   k = ON_CEPHE_PAYI * sum_h w_h * P( r*H_h - CEKME > W - GECIS ),  r ~ LN(R, beta)
+# w_h: mahallenin IBB kat dagilimi (1-4 / 5-9 / 9-19 kat). W: OSM width/lanes,
+# yoksa yol sinifina gore cepheden cepheye tipik genislik (varsayim).
+ENKAZ_MODELI = os.environ.get("DEPREM_ENKAZ_MODELI", "yayilma").strip() or "yayilma"
+ENKAZ_ORAN = P("ENKAZ_YAYILMA_ORAN")
+ENKAZ_BETA = 0.45        # Elbistan dagilimindan (0-5 m %16, <=12 m %81)
+ON_CEPHE_PAYI = P("ENKAZ_ON_CEPHE_PAYI")
+CEKME_M = P("BINA_CEKME_M")
+GECIS_M = P("ACIL_GECIS_GENISLIGI_M")
+KAT_M = 3.0
+KAT_SINIFLARI = {"1-4 kat_arasi": 3, "5-9 kat_arasi": 6, "9-19 kat_arasi": 12}
+YOL_GENISLIK_M = {       # cepheden cepheye (kaldirim dahil), OSM'de yoksa
+    "motorway": 30, "trunk": 28, "primary": 22, "secondary": 16, "tertiary": 12,
+    "busway": 12, "unclassified": 9, "residential": 8, "living_street": 5,
+    "service": 6}
+KALDIRIM_TOPLAM_M = 4.0  # OSM width/lanes yalnizca tasit yolunu verir
+
+# --- Sivilasma (ilcenin IBB mikrobolgeleme haritasi varsa; 00c) ---
+# P(kapanma | sinif) = P(sivilasma | sinif) x P(hasar >= agir | yanal yayilma)
+# Yanal yayilma: IBB Avrupa Guneyi raporu Tablo 8.4.4.1 (AL ort. 0.75 m,
+# BL ort. 0.40 m). Yol hasari: Hazus kalici zemin deformasyonu kirilganligi,
+# agir/tam hasar medyani ana yol 60 in (1.52 m), kent ici yol 24 in (0.61 m),
+# beta 0.7 (Hazus EQ Technical Manual 5.1, yol PGD tablosu).
+SIVILASMA_P = {"AL": P("SIVILASMA_P_AL"), "BL": P("SIVILASMA_P_BL")}
+SIVILASMA_DH = {"AL": P("SIVILASMA_DH_AL_M"), "BL": P("SIVILASMA_DH_BL_M")}
+HAZUS_PGD_MEDYAN = {"ana": 1.52, "kent": 0.61}
+HAZUS_PGD_BETA = 0.7
 KOPRU_HASAR_P = P("KOPRU_HASAR_P")     # kopru / viyaduk / ust gecit
 TUNEL_HASAR_P = P("TUNEL_HASAR_P")
 ZEMIN_KATSAYI = P("ZEMIN_KATSAYI")     # boru hasari / km2 basina ek kapanma
@@ -186,12 +229,86 @@ def serit_sayisi(v):
     return max(sayilar) if sayilar else None
 
 
+def genislik_m(v):
+    """OSM width etiketi ('7', '7 m', '7;8', '6.5') -> metre (en buyugu)."""
+    sayilar = []
+    for x in str(ilk_deger(v) if isinstance(v, list) else v).replace(",", ".").split(";"):
+        try:
+            sayilar.append(float(x.strip().split()[0]))
+        except (ValueError, IndexError):
+            pass
+    return max(sayilar) if sayilar else np.nan
+
+
+def norm_cdf(z):
+    from scipy.special import ndtr
+    return ndtr(z)
+
+
+def yol_genisligi(kenar):
+    """Cepheden cepheye yol genisligi (m): OSM width > lanes > sinif varsayimi."""
+    taban = kenar["sinif"].str.replace("_link", "", regex=False)
+    w = taban.map(YOL_GENISLIK_M).fillna(8.0).astype(float)
+    serit = kenar["serit"].astype(float)
+    w = np.where(serit.notna(), serit * 3.25 + KALDIRIM_TOPLAM_M, w)
+    w = np.where(kenar["osm_genislik"].notna(),
+                 kenar["osm_genislik"].astype(float) + KALDIRIM_TOPLAM_M, w)
+    return np.asarray(w, float)
+
+
+def enkaz_kapatma_yayilma(kenar):
+    """Bir binanin yikilmasi halinde yolu kapatma olasiligi (enkaz yayilma modeli)."""
+    W = yol_genisligi(kenar)
+    gerekli = W - GECIS_M + CEKME_M            # r*H bundan buyukse yol kapanir
+    k = np.zeros(len(kenar))
+    toplam = sum(kenar[c].fillna(0).astype(float) for c in KAT_SINIFLARI)
+    for c, kat in KAT_SINIFLARI.items():
+        w_h = np.where(toplam > 0, kenar[c].fillna(0).astype(float) / toplam.clip(lower=1),
+                       1 / len(KAT_SINIFLARI))
+        H = kat * KAT_M
+        r_esik = np.maximum(gerekli, 1e-3) / H
+        k += w_h * norm_cdf(np.log(ENKAZ_ORAN / r_esik) / ENKAZ_BETA)
+    return np.clip(ON_CEPHE_PAYI * k * P("ENKAZ_CARPANI"), 0, 1), W
+
+
+def sinif_kapatma_olasiligi(sinif, kat_payi=None):
+    """Bir yol sinifinin tipik genisliginde, bir binanin yikilmasi halinde yolu
+    kapatma olasiligi k (dogrulama tablolari icin; kat_payi: {kat sinifi: pay})."""
+    if ENKAZ_MODELI == "sinif":
+        return ENKAZ_KAPATMA[sinif]
+    kat_payi = kat_payi or {c: 1 / len(KAT_SINIFLARI) for c in KAT_SINIFLARI}
+    df = pd.DataFrame([{"sinif": sinif, "serit": np.nan, "osm_genislik": np.nan,
+                        **{c: kat_payi.get(c, 0) for c in KAT_SINIFLARI}}])
+    return float(enkaz_kapatma_yayilma(df)[0][0])
+
+
+def sivilasma_olasiligi(kenar, ku):
+    """Kenar boyunca AL/BL hucrelerinin payi x sinif kapanma olasiligi."""
+    from ilce import SIVILASMA
+    if SIVILASMA is None or not Path(SIVILASMA).exists():
+        return None
+    sv = gpd.read_file(SIVILASMA).to_crs(UTM)
+    taban = kenar["sinif"].str.replace("_link", "", regex=False)
+    ana = taban.isin(ANA_ARTERLER).to_numpy()
+    p = np.zeros(len(kenar))
+    uzunluk = ku.geometry.length.clip(lower=0.1).to_numpy()
+    kenar["sivilasma_sinif"] = ""
+    for sinif in ("BL", "AL"):              # AL sonra: ikisi de varsa AL yazilir
+        alan = sv.loc[sv["sinif"] == sinif].union_all()
+        pay = (ku.geometry.intersection(alan).length.to_numpy() / uzunluk).clip(0, 1)
+        medyan = np.where(ana, HAZUS_PGD_MEDYAN["ana"], HAZUS_PGD_MEDYAN["kent"])
+        p_hasar = norm_cdf(np.log(SIVILASMA_DH[sinif] / medyan) / HAZUS_PGD_BETA)
+        p = 1 - (1 - p) * (1 - pay * SIVILASMA_P[sinif] * p_hasar)
+        kenar.loc[pay > 0.5, "sivilasma_sinif"] = sinif
+    return p
+
+
 # -----------------------------------------------------------------
 # 1) YOL AGI + KENAR OZELLIKLERI
 # -----------------------------------------------------------------
 def yol_agini_hazirla():
     log("1/6 - Yol agi yukleniyor...")
-    G = ox.load_graphml(RAW / "osm" / "kadikoy_yol_agi.graphml")
+    G = ox.load_graphml(RAW / "osm" / f"{SLUG}_yol_agi.graphml")
     # Acil araclar deprem sonrasi tek yonlu sokaklari ters yonde de kullanabilir
     # varsayimiyla yonsuz agla calisiyoruz.
     Gu = ox.convert.to_undirected(G)
@@ -205,6 +322,8 @@ def yol_agini_hazirla():
     kenar["hiz_kmh"] = hiz.clip(lower=10)
     kenar["sure_sn"] = kenar["length"] / (kenar["hiz_kmh"] / 3.6)
     kenar["serit"] = kenar["lanes"].map(serit_sayisi) if "lanes" in kenar else None
+    kenar["osm_genislik"] = (kenar["width"].map(genislik_m) if "width" in kenar
+                             else np.nan)
     kenar["kopru"] = kenar.get("bridge", pd.Series(index=kenar.index)).notna()
     kenar["tunel"] = kenar.get("tunnel", pd.Series(index=kenar.index)).notna()
     log(f"   {len(dugum)} dugum, {len(kenar)} kenar (yonsuz)")
@@ -222,35 +341,59 @@ def kenarlara_risk_ata(kenar):
     orta = gpd.GeoDataFrame(geometry=ku.geometry.interpolate(0.5, normalized=True),
                             crs=UTM)
     j = gpd.sjoin_nearest(orta, risk[["mahalle", "ilce", "bina_yikilma_olasiligi",
-                                      "boru_hasari_km2", "risk_skoru", "geometry"]],
+                                      "boru_hasari_km2", "risk_skoru", *KAT_SINIFLARI,
+                                      "geometry"]],
                           how="left")
     j = j[~j.index.duplicated()]
     for c in ["mahalle", "ilce", "bina_yikilma_olasiligi", "boru_hasari_km2",
-              "risk_skoru"]:
+              "risk_skoru", *KAT_SINIFLARI]:
         kenar[c] = j[c].values
 
     # IBB 1. derece acil ulasim yollari
-    acil = gpd.read_file(PROC / "kadikoy_acil_ulasim_yollari.geojson").to_crs(UTM)
+    acil = gpd.read_file(PROC / f"{SLUG}_acil_ulasim_yollari.geojson").to_crs(UTM)
     tampon = acil.buffer(ACIL_YOL_TAMPON_M).union_all()
     oran = ku.geometry.intersection(tampon).length / ku.geometry.length.clip(lower=0.1)
     kenar["acil_yol"] = (oran >= ACIL_YOL_ORAN).values
 
     # --- Kapanma olasiligi ---
     taban = kenar["sinif"].str.replace("_link", "", regex=False)
-    k = taban.map(ENKAZ_KAPATMA).fillna(0.35)
-    serit = kenar["serit"].astype(float)
-    k = np.where(serit >= 3, k * 0.5, k)
-    k = np.where((serit == 1) & (taban == "residential"), np.minimum(k * 1.2, 1), k)
+    if ENKAZ_MODELI == "sinif":       # onceki surum: yol sinifina gore sabit k
+        k = taban.map(ENKAZ_KAPATMA).fillna(0.35)
+        serit = kenar["serit"].astype(float)
+        k = np.where(serit >= 3, k * 0.5, k)
+        k = np.where((serit == 1) & (taban == "residential"), np.minimum(k * 1.2, 1), k)
+        kenar["genislik_m"] = np.nan
+    else:
+        k, kenar["genislik_m"] = enkaz_kapatma_yayilma(kenar)
+        # otoyol, metrobus yolu ve rampalara bina cephesi bakmaz
+        k = np.where(taban.isin(["motorway", "busway"]) | kenar["sinif"].str.endswith("_link"),
+                     0.0, k)
+    kenar["k_enkaz"] = np.round(k, 4)
     n_bina = np.where(kenar["kopru"] | kenar["tunel"], 0,
                       2 * kenar["length"] / BINA_CEPHE_M)
     q = (kenar["bina_yikilma_olasiligi"].fillna(0) * HASAR_CARPANI).clip(upper=1.0)
     p_enkaz = 1 - np.power(1 - q * k, n_bina)
     p_yapi = np.where(kenar["kopru"], KOPRU_HASAR_P,
                       np.where(kenar["tunel"], TUNEL_HASAR_P, 0.0))
-    p_zemin = np.minimum(kenar["boru_hasari_km2"].fillna(0) * ZEMIN_KATSAYI,
-                         ZEMIN_UST_SINIR)
+    # Zemin: ilcenin sayisallastirilmis IBB sivilasma haritasi varsa o; yoksa
+    # IBB boru hasari yogunlugu dolayli gosterge olarak (Kadikoy).
+    p_siv = sivilasma_olasiligi(kenar, ku)
+    if p_siv is None:
+        p_zemin = np.minimum(kenar["boru_hasari_km2"].fillna(0) * ZEMIN_KATSAYI,
+                             ZEMIN_UST_SINIR)
+        kenar["p_sivilasma"] = 0.0
+        kenar["sivilasma_sinif"] = ""
+    else:
+        p_zemin = np.zeros(len(kenar))
+        kenar["p_sivilasma"] = np.round(p_siv, 4)
+        log(f"   Sivilasma: AL/BL hucresindeki kenar {int((p_siv > 0).sum())} "
+            f"({kenar.loc[p_siv > 0, 'length'].sum() / 1000:.1f} km), "
+            f"ortalama p {p_siv[p_siv > 0].mean() if (p_siv > 0).any() else 0:.3f}")
     p = 1 - (1 - p_enkaz) * (1 - p_yapi) * (1 - p_zemin)
     p = np.where(kenar["acil_yol"], p * ACIL_YOL_CARPAN, p)
+    # Acil yol onceligi (park yasagi, ilk temizlik) zemin gocmesini onlemez
+    if p_siv is not None:
+        p = 1 - (1 - p) * (1 - p_siv)
     p = p + KAPANMA_EK
     kenar["p_enkaz"] = np.round(p_enkaz, 4)
     kenar["p_kapanma"] = np.clip(p, 0, 0.999)
@@ -307,7 +450,7 @@ class Yakalayici:
 def tesisleri_bagla(dugum):
     log("3/6 - Tesisler ve toplanma alanlari yol agina baglaniyor...")
     yak = Yakalayici(dugum)
-    tesis = gpd.read_file(PROC / "kadikoy_mudahale_tesisleri.geojson")
+    tesis = gpd.read_file(PROC / f"{SLUG}_mudahale_tesisleri.geojson")
     tesis["dugum"], tesis["yakalama_m"] = yak(tesis)
     disarida = tesis["yakalama_m"] > TESIS_YAKALAMA_M
     for tur in ["itfaiye", "hastane", "112_acil"]:
@@ -318,7 +461,7 @@ def tesisleri_bagla(dugum):
                if len(d) else ""))
     tesis = tesis[~disarida]
 
-    alan = gpd.read_file(PROC / "kadikoy_toplanma_alanlari.geojson")
+    alan = gpd.read_file(PROC / f"{SLUG}_toplanma_alanlari.geojson")
     alan["dugum"], alan["yakalama_m"] = yak(alan)
     alan["erisim_dugumleri"] = yak.yakindakiler(alan, ERISIM_YARICAP_M)
     alan["erisim_noktasi_sayisi"] = alan["erisim_dugumleri"].map(len)
@@ -613,7 +756,7 @@ def harita_olustur(kenar, mahalle, tesis, alan_erisim, rotalar, n_senaryo):
 
     if TSUNAMI_SENARYO:
         ts = tsunami_modulu()
-        tsu = gpd.read_file(ts.CIKTI / f"kadikoy_tsunami_alani_{TSUNAMI_SENARYO}.geojson")
+        tsu = gpd.read_file(ts.CIKTI / f"{SLUG}_tsunami_alani_{TSUNAMI_SENARYO}.geojson")
         folium.GeoJson(tsu.to_json(), name=f"Tsunami su basma alanı ({TSUNAMI_SENARYO})",
                        style_function=lambda _: {"fillColor": "#2c7fb8", "color": "#08519c",
                                                  "weight": 1, "fillOpacity": 0.45}
@@ -703,7 +846,7 @@ def harita_olustur(kenar, mahalle, tesis, alan_erisim, rotalar, n_senaryo):
     <div style="position:fixed;bottom:24px;left:12px;z-index:9999;background:white;
          padding:10px 12px;border:1px solid #999;border-radius:6px;font:12px sans-serif;
          max-width:300px;box-shadow:0 1px 4px rgba(0,0,0,.3)">
-      <b>Kadıköy deprem sonrası erişilebilirlik</b>{(" + tsunami " + TSUNAMI_SENARYO) if TSUNAMI_SENARYO else ""}<br>
+      <b>{ILCE} deprem sonrası erişilebilirlik</b>{(" + tsunami " + TSUNAMI_SENARYO) if TSUNAMI_SENARYO else ""}<br>
       İBB 7.5 Mw senaryosu · {n_senaryo} Monte Carlo senaryosu<br><br>
       <b>Toplanma alanı rengi</b> = itfaiyenin kötü durumda (p90) ulaşma süresi<br>
       <span style="color:#1a9850">●</span> ≤4 dk &nbsp;
@@ -714,11 +857,11 @@ def harita_olustur(kenar, mahalle, tesis, alan_erisim, rotalar, n_senaryo):
       <span style="color:#b2182b">━</span> &gt;%30 &nbsp;
       <span style="color:#ef8a62">━</span> %15-30 &nbsp;
       <span style="color:#2166ac">┅</span> 1. derece acil yol<br>
-      <span style="color:#666">Model varsayımları: src/03_kadikoy_rota_analizi.py</span>
+      <span style="color:#666">Model varsayımları: src/03_rota_analizi.py</span>
     </div>"""
     m.get_root().html.add_child(folium.Element(lejant))
     ORNEK.mkdir(exist_ok=True)
-    yol = ORNEK / f"kadikoy_deprem_rota_haritasi{sonek()}.html"
+    yol = ORNEK / f"{SLUG}_deprem_rota_haritasi{sonek()}.html"
     m.save(yol)
     log(f"   Harita: {yol.relative_to(PROJE)} ({yol.stat().st_size / 1e6:.1f} MB)")
 
@@ -769,7 +912,7 @@ def main():
     cikti = PROJE / args.cikti_dizini if args.cikti_dizini else PROC
     cikti.mkdir(parents=True, exist_ok=True)
     ek = sonek() + args.cikti_eki
-    alan_erisim.drop(columns="geometry").to_csv(cikti / f"kadikoy_toplanma_erisim{ek}.csv",
+    alan_erisim.drop(columns="geometry").to_csv(cikti / f"{SLUG}_toplanma_erisim{ek}.csv",
                                                 index=False, encoding="utf-8-sig")
 
     # --- Mahalle bazinda (mahalledeki tum yol dugumlerinin ortalamasi) ---
@@ -784,7 +927,7 @@ def main():
     kad = kad.merge(mah_oz, left_on="mahalle", right_index=True, how="left")
     kad[["mahalle", "risk_skoru", "risk_sirasi_istanbul", "agir_hasar_orani",
          "can_kaybi_sayisi"] + kol].sort_values("risk_skoru", ascending=False).to_csv(
-        cikti / f"kadikoy_mahalle_erisim{ek}.csv", index=False, encoding="utf-8-sig")
+        cikti / f"{SLUG}_mahalle_erisim{ek}.csv", index=False, encoding="utf-8-sig")
     if args.hafif:
         dog = alan_erisim[alan_erisim["dogrulandi"]]
         log(f"   Hafif mod: alanlarin ort. itfaiye p90 {dog['itf_p90_dk'].replace(np.inf, np.nan).mean():.2f} dk, "
@@ -797,10 +940,11 @@ def main():
         HARITA_TAMPON_M).to_crs(4326).union_all()
     kenar_h = kenar[kenar.intersects(gorunum)]
     kenar_h[["u", "v", "name", "sinif", "length", "sure_sn", "mahalle", "acil_yol",
-             "kopru", "p_enkaz", "tsunami_derinlik", "p_tsunami", "p_kapanma",
+             "kopru", "genislik_m", "k_enkaz", "p_enkaz", "sivilasma_sinif", "p_sivilasma",
+             "tsunami_derinlik", "p_tsunami", "p_kapanma",
              "geometry"]].assign(
         name=kenar_h["name"].map(ilk_deger).astype(str)).to_file(
-        PROC / f"kadikoy_yol_kapanma{sonek()}.geojson", driver="GeoJSON")
+        PROC / f"{SLUG}_yol_kapanma{sonek()}.geojson", driver="GeoJSON")
 
     H = rota_grafi(k, dugum, args.lam)
     log(f"   Risk cezasi LAMBDA = {args.lam:.0f} sn")
@@ -808,7 +952,7 @@ def main():
     rota_simulasyonu(k, dugum, idx, rotalar, args.senaryo, args.tohum)
     pd.DataFrame([{k_: v for k_, v in r.items()
                    if not k_.endswith(("koord", "_yol", "dugum"))}
-                  for r in rotalar]).to_csv(PROC / f"kadikoy_ornek_rotalar{sonek()}.csv",
+                  for r in rotalar]).to_csv(PROC / f"{SLUG}_ornek_rotalar{sonek()}.csv",
                                             index=False, encoding="utf-8-sig")
     harita_olustur(kenar_h, kad, tesis, alan_erisim, rotalar, args.senaryo)
 

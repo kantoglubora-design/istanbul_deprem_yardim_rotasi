@@ -13,7 +13,7 @@ ornekler: yakinsama egrisi). Ayrica 5.000 senaryo N buyuklugunde AYRIK
 gruplara bolunur (ornegin 16 x 300); gruplar arasi fark, o N'de tahminin
 gercekte ne kadar oynadigini gosterir (ampirik hata; GA ile karsilastirilir).
 
-Bolum A - 03 rota erisilebilirligi (138 dogrulanmis toplanma alani; itfaiye
+Bolum A - 03 rota erisilebilirligi (dogrulanmis toplanma alanlari; itfaiye
           ve en yakin hastane). Senaryo = yol kapanmalarinin bir cekilisi.
 Bolum B - 05 dagitim simulasyonu (Kadikoy; izinli personel + en agir
           hasarli once). Tekrar = kapanmalar + coken binalar + ekipler.
@@ -62,7 +62,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 PROJE = Path(__file__).resolve().parent.parent
-CIKTI = PROJE / "data" / "processed" / "monte_carlo"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ilce import ILCE, SLUG, AYAR, ilce_dizini, ornek_adi  # noqa: E402,F401  (hedef ilce)
+CIKTI = ilce_dizini(PROJE / "data" / "processed" / "monte_carlo")
 ORNEK = PROJE / "examples"
 N_MERDIVEN = [300, 500, 1000, 2000, 5000]
 BOOTSTRAP = 1000
@@ -131,7 +133,7 @@ def cvar_alt(x, q=5):
 # BOLUM A - 03 ROTA ERISILEBILIRLIGI
 # -----------------------------------------------------------------
 def bolum_a_kos(n_max, tohum):
-    rota = modul("03_kadikoy_rota_analizi.py", "rota")
+    rota = modul("03_rota_analizi.py", "rota")
     dugum, kenar = rota.yol_agini_hazirla()
     kenar = rota.kenarlara_risk_ata(kenar)
     tesis, alan = rota.tesisleri_bagla(dugum)
@@ -244,8 +246,8 @@ def bolum_a_rapor():
 # -----------------------------------------------------------------
 # BOLUM B - 05 DAGITIM SIMULASYONU
 # -----------------------------------------------------------------
-def bolum_b_kos(n_max, tohum, politika, kapasite):
-    dag = modul("05_kadikoy_dagitim_simulasyonu.py", "dag")
+def bolum_b_kos(n_max, tohum, politika, kapasite, dosya="05_tekrarlar.csv"):
+    dag = modul("05_dagitim_simulasyonu.py", "dag")
     istasyon, mah, mah_dugum, k, idx, dugum, agir_payi = dag.hazirla(None)
     ist_dugum = istasyon["dugum"].map(idx).to_numpy()
     a, b = k["a"].to_numpy(), k["b"].to_numpy()
@@ -255,7 +257,7 @@ def bolum_b_kos(n_max, tohum, politika, kapasite):
     kadikoy = set(mah.index[mah["ilce"] == dag.ILCE])
     rng = np.random.default_rng(tohum)    # 05 ana kosusuyla ayni tohum ve sira
     kayit = []
-    yol = CIKTI / "05_tekrarlar.csv"
+    yol = CIKTI / dosya
     bas = time.time()
     for r in range(n_max):
         acik = dag.rota_mod.kapanma_ornekle(rng, k)
@@ -372,14 +374,14 @@ def ciz(ya, ga, yb, gb):
     fig.suptitle("Monte Carlo yakınsaması – sonuçlar N arttıkça kararlı hale geliyor mu?",
                  fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.96))
-    yol = ORNEK / "monte_carlo_yakinsama.png"
+    yol = ORNEK / ornek_adi("monte_carlo_yakinsama.png")
     fig.savefig(yol, dpi=130)
     plt.close(fig)
     log(f"   Grafik: {yol.relative_to(PROJE)}")
 
 
 def yazdir_a(y, g, p):
-    log("\n=== A) ROTA ERISILEBILIRLIGI (138 dogrulanmis toplanma alani) ===")
+    log("\n=== A) ROTA ERISILEBILIRLIGI (dogrulanmis toplanma alanlari) ===")
     for tur, yy in y.groupby("hedef", sort=False):
         log(f"  {tur}:")
         for _, r in yy.iterrows():
@@ -402,7 +404,7 @@ def yazdir_a(y, g, p):
 
 
 def yazdir_b(y, g, n):
-    log(f"\n=== B) DAGITIM SIMULASYONU ({n} tekrar; Kadikoy, izinli + en agir once) ===")
+    log(f"\n=== B) DAGITIM SIMULASYONU ({n} tekrar; {ILCE}, izinli + en agir once) ===")
     for _, r in y.iterrows():
         log(f"    N={int(r['N']):5d} | 72s ort %{100 * r['cok_agir_72s_ort']:.2f} "
             f"[{100 * r['cok_agir_72s_ga_alt']:.2f}-{100 * r['cok_agir_72s_ga_ust']:.2f}] | "
@@ -427,6 +429,9 @@ def main():
     ap.add_argument("--n-05", type=int, default=5000)
     ap.add_argument("--tohum-03", type=int, default=42)      # 03 ile ayni
     ap.add_argument("--tohum-05", type=int, default=2026)    # 05 ile ayni
+    ap.add_argument("--b-dosya", default="05_tekrarlar.csv",
+                    help="B bolumu tekrar dosyasi; farkli bir ad verilirse yalnizca kosar "
+                         "(paralel parca, farkli --tohum-05 ile), rapor uretmez")
     args = ap.parse_args()
     CIKTI.mkdir(parents=True, exist_ok=True)
 
@@ -435,7 +440,9 @@ def main():
         bolum_a_kos(args.n_03, args.tohum_03)
     if args.bolum in ("05", "hepsi"):
         log(f"B) 05 dagitim simulasyonu: {args.n_05} tekrar")
-        bolum_b_kos(args.n_05, args.tohum_05, "en_agir_once", "izinli_cagrisi")
+        bolum_b_kos(args.n_05, args.tohum_05, "en_agir_once", "izinli_cagrisi", args.b_dosya)
+        if args.b_dosya != "05_tekrarlar.csv":
+            return
 
     ya = ga = pa = yb = gb = None
     if (CIKTI / "03_senaryo_sureleri.npz").exists():

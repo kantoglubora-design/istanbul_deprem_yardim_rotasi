@@ -1,0 +1,26 @@
+{
+  "indirme_zamani": "2026-12-21T12:04:16+00:00",
+  "hedef_ilce": "Zeytinburnu",
+  "ibb": {
+    "url": "https://data.ibb.gov.tr/dataset/c13514d9-86b1-4b83-a9b9-1a15cb5f254c/resource/9c3ac492-de4b-4245-b418-7ad3df67a193/download/deprem-senaryosu-analiz-sonuclar.csv",
+    "kaynak_son_guncelleme": "2021-03-19T06:48:33.465460",
+    "satir": 959,
+    "ilce": 39,
+    "kodlama": "cp1254 -> utf-8"
+  },
+  "osm_sinirlar": {
+    "ilce": 50,
+    "mahalle": 965
+  },
+  "yol_agi": {
+    "dugum": 23803,
+    "kenar": 60126,
+    "tampon_m": 4500
+  },
+  "tesisler": {
+    "hastane": 90,
+    "itfaiye": 16,
+    "polis": 67,
+    "toplanma_alani": 17
+  }
+}

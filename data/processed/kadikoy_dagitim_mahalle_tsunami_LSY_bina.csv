@@ -1,22 +1,22 @@
 ﻿mahalle,risk_skoru,istasyon,cok_agir_hasarli_bina_sayisi,cok_agir_72s,cok_agir_medyan,medyan_saat_deniz_takviye,medyan_saat_dis_takviye,medyan_saat_izinli_cagrisi
-Suadiye,0.464,Erenköy İtfaiye İstasyonu,5,0.097,128.322,92.471,93.755,128.322
-Bostancı,0.559,Erenköy İtfaiye İstasyonu,8,0.035,125.089,88.321,91.377,125.089
-Caddebostan,0.497,Erenköy İtfaiye İstasyonu,6,0.172,112.8,83.157,82.485,112.8
-Fenerbahçe,0.461,Kadıköy İtfaiye İstasyonu,5,0.092,96.202,70.636,69.631,96.202
-Kozyatağı,0.408,Erenköy İtfaiye İstasyonu,3,0.239,88.594,65.242,66.08,88.594
-Caferağa,0.616,Kadıköy İtfaiye İstasyonu,17,0.451,79.301,58.061,60.172,79.301
-Zühtüpaşa,0.747,Kadıköy İtfaiye İstasyonu,11,0.376,77.48,58.292,58.12,77.48
-19 Mayıs,0.45,Erenköy İtfaiye İstasyonu,3,0.435,69.978,49.868,49.631,69.978
-Feneryolu,0.417,Kadıköy İtfaiye İstasyonu,4,0.504,67.851,50.18,49.375,67.851
-Sahrayıcedit,0.467,Erenköy İtfaiye İstasyonu,4,0.557,62.587,45.715,44.727,62.587
-Dumlupınar,0.742,Kadıköy İtfaiye İstasyonu,12,0.785,61.184,49.77,48.595,61.184
-Fikirtepe,0.776,Kadıköy İtfaiye İstasyonu,17,0.851,58.008,47.677,47.006,58.008
-Eğitim,0.694,Kadıköy İtfaiye İstasyonu,18,0.867,52.836,42.315,41.466,52.836
-Merdivenköy,0.665,Erenköy İtfaiye İstasyonu,17,0.871,37.335,29.739,28.895,37.335
-Koşuyolu,0.479,Zeynep Kamil İtfaiye İstasyonu,6,0.985,36.963,31.516,30.776,36.963
-Erenköy,0.483,Erenköy İtfaiye İstasyonu,5,0.76,34.719,23.238,22.638,34.719
-Acıbadem,0.583,Kadıköy İtfaiye İstasyonu,9,0.988,32.76,29.064,28.474,32.76
-Hasanpaşa,0.698,Kadıköy İtfaiye İstasyonu,18,0.982,30.51,27.18,26.814,30.51
-Osmanağa,0.677,Kadıköy İtfaiye İstasyonu,16,0.909,23.636,20.516,20.257,23.636
-Rasimpaşa,0.657,Kadıköy İtfaiye İstasyonu,18,0.969,23.141,21.811,21.656,23.141
-Göztepe,0.491,Erenköy İtfaiye İstasyonu,6,0.833,18.404,13.385,11.983,18.404
+Suadiye,0.464,Erenköy İtfaiye İstasyonu,5,0.094,129.109,92.086,93.36,129.109
+Bostancı,0.559,Erenköy İtfaiye İstasyonu,8,0.036,125.509,88.747,91.779,125.509
+Caddebostan,0.497,Erenköy İtfaiye İstasyonu,6,0.171,112.84,83.159,82.595,112.84
+Fenerbahçe,0.461,Kadıköy İtfaiye İstasyonu,5,0.091,96.856,70.771,69.818,96.856
+Kozyatağı,0.408,Erenköy İtfaiye İstasyonu,3,0.22,88.757,65.635,66.306,88.757
+Caferağa,0.616,Kadıköy İtfaiye İstasyonu,17,0.47,78.569,57.732,60.009,78.569
+Zühtüpaşa,0.747,Kadıköy İtfaiye İstasyonu,11,0.381,77.475,57.751,57.636,77.475
+19 Mayıs,0.45,Erenköy İtfaiye İstasyonu,3,0.439,69.951,50.62,50.252,69.951
+Feneryolu,0.417,Kadıköy İtfaiye İstasyonu,4,0.522,67.845,50.126,49.261,67.845
+Sahrayıcedit,0.467,Erenköy İtfaiye İstasyonu,4,0.546,63.042,47.066,45.664,63.042
+Dumlupınar,0.742,Kadıköy İtfaiye İstasyonu,12,0.766,61.361,49.755,48.652,61.361
+Fikirtepe,0.776,Kadıköy İtfaiye İstasyonu,17,0.847,58.529,47.587,46.8,58.529
+Eğitim,0.694,Kadıköy İtfaiye İstasyonu,18,0.867,53.767,42.325,41.396,53.767
+Merdivenköy,0.665,Erenköy İtfaiye İstasyonu,17,0.862,37.757,30.285,29.396,37.757
+Koşuyolu,0.479,Zeynep Kamil İtfaiye İstasyonu,6,0.992,36.767,31.343,30.597,36.767
+Acıbadem,0.583,Kadıköy İtfaiye İstasyonu,9,0.984,32.923,29.248,28.597,32.923
+Erenköy,0.483,Erenköy İtfaiye İstasyonu,5,0.779,32.753,22.196,21.567,32.753
+Hasanpaşa,0.698,Kadıköy İtfaiye İstasyonu,18,0.98,30.779,27.086,26.755,30.779
+Osmanağa,0.677,Kadıköy İtfaiye İstasyonu,16,0.912,23.382,20.477,20.28,23.382
+Rasimpaşa,0.657,Kadıköy İtfaiye İstasyonu,18,0.973,23.023,21.756,21.602,23.023
+Göztepe,0.491,Erenköy İtfaiye İstasyonu,6,0.836,18.489,13.1,11.739,18.489

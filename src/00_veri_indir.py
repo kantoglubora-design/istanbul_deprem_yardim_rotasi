@@ -91,8 +91,13 @@ def dayanikli(fn, *args, deneme=6, **kwargs):
         ox.settings.overpass_url = OVERPASS_SUNUCULARI[i % len(OVERPASS_SUNUCULARI)]
         try:
             return fn(*args, **kwargs)
-        except (ox._errors.ResponseStatusCodeError,
+        except (ox._errors.ResponseStatusCodeError, ox._errors.InsufficientResponseError,
                 requests.exceptions.RequestException) as e:
+            # Bos sonuc (o etiketle tesis yok) gercek bir yanittir, tekrar denenmez;
+            # sunucunun JSON yerine hata sayfasi dondurmesi ("responded:") denenir.
+            if isinstance(e, ox._errors.InsufficientResponseError) \
+                    and "responded:" not in str(e):
+                raise
             if i == deneme - 1:
                 raise
             log(f"   ! {ox.settings.overpass_url} yanit vermedi "
@@ -249,9 +254,13 @@ def main():
     yol_agi_indir(alan, slug, meta, args.tampon)
     tesisler_indir(alan, slug, meta)
 
+    # Kadikoy (ilk ilce) ozeti indirme_bilgisi.json'da kalir; diger ilceler
+    # kendi dosyalarina yazar ki Kadikoy kaydi ezilmesin.
+    if slug != "kadikoy":
+        meta_yolu = RAW / f"indirme_bilgisi_{slug}.json"
     meta_yolu.write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    log("\nTAMAMLANDI. Ozet: data/raw/indirme_bilgisi.json")
+    log(f"\nTAMAMLANDI. Ozet: data/raw/{meta_yolu.name}")
 
 
 if __name__ == "__main__":

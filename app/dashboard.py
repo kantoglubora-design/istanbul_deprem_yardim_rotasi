@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Kadikoy Deprem Yardim Rotasi - Karar Destek Paneli (Streamlit)
+Istanbul Deprem Yardim Rotasi - Karar Destek Paneli (Streamlit; Kadikoy, Zeytinburnu)
 
 Calistirma (proje kok dizininden):
     python -m streamlit run app/dashboard.py
@@ -32,8 +32,11 @@ PROJE = Path(__file__).resolve().parent.parent
 PROC = PROJE / "data" / "processed"
 RAW = PROJE / "data" / "raw"
 ORNEK = PROJE / "examples"
+import sys  # noqa: E402
+sys.path.insert(0, str(PROJE / "src"))
+from ilce import AYARLAR  # noqa: E402  (tanimli ilceler; src/ilce.py)
 
-st.set_page_config(page_title="Kadıköy Deprem Karar Destek", page_icon="🚒",
+st.set_page_config(page_title="İstanbul Deprem Karar Destek", page_icon="🚒",
                    layout="wide")
 
 # --------------------------------------------------------------------------
@@ -50,6 +53,7 @@ KAPASITE_AD = {
     "izinli_cagrisi": "İzinli personel çağrılır (+6 sa)",
     "dis_takviye": "Dış takviye (AFAD, +24 sa)",
     "deniz_takviye": "Dış takviye denizden",
+    "belediye_ekibi": "İzinli + belediye arama kurtarma ekibi",
 }
 POLITIKA_AD = {"en_yakin": "En yakın bina önce",
                "en_agir_once": "En ağır hasarlı bina önce"}
@@ -72,6 +76,22 @@ def ek05(tsu, bina, kirilganlik):
     return s
 
 
+def alt_dizin(ad, slug):
+    """Ilce-disi adli cikti klasorleri: Kadikoy kok dizinde, digerleri alt klasorde."""
+    return ad if slug == "kadikoy" else f"{ad}/{slug}"
+
+
+def ornek(ad, slug):
+    return ORNEK / (ad if slug == "kadikoy" else f"{slug}_{ad}")
+
+
+def saat_metni(x, ond=0):
+    """Simulasyon ufku (240 sa) icinde binalarin yarisina ulasilamadiysa medyan sonsuz."""
+    if pd.isna(x):
+        return "—"
+    return "> 240 saat" if not math.isfinite(x) else f"{x:.{ond}f} saat"
+
+
 def yuzde(x, ond=0):
     return "—" if pd.isna(x) else f"%{100 * x:.{ond}f}"
 
@@ -86,26 +106,26 @@ def csv(ad):
 
 
 @st.cache_data
-def mahalle_poligonlari():
+def mahalle_poligonlari(ilce):
     g = gpd.read_file(PROC / "istanbul_mahalle_risk.geojson")
-    g = g[g["ilce"] == "Kadıköy"].to_crs(4326)
+    g = g[g["ilce"] == ilce].to_crs(4326)
     return g[["mahalle", "risk_skoru", "risk_sirasi_istanbul", "toplam_bina",
               "cok_agir_hasarli_bina_sayisi", "agir_hasarli_bina_sayisi",
               "can_kaybi_sayisi", "geometry"]].reset_index(drop=True)
 
 
 @st.cache_data
-def tesisler():
-    g = gpd.read_file(PROC / "kadikoy_mudahale_tesisleri.geojson").to_crs(4326)
+def tesisler(slug):
+    g = gpd.read_file(PROC / f"{slug}_mudahale_tesisleri.geojson").to_crs(4326)
     g["lat"], g["lon"] = g.geometry.y, g.geometry.x
     return pd.DataFrame(g.drop(columns="geometry"))
 
 
 @st.cache_data
-def toplanma(tsu):
-    g = gpd.read_file(PROC / "kadikoy_toplanma_alanlari.geojson").to_crs(4326)
+def toplanma(tsu, slug):
+    g = gpd.read_file(PROC / f"{slug}_toplanma_alanlari.geojson").to_crs(4326)
     g["lat"], g["lon"] = g.geometry.y, g.geometry.x
-    e = csv(f"kadikoy_toplanma_erisim{ek03(tsu)}.csv")
+    e = csv(f"{slug}_toplanma_erisim{ek03(tsu)}.csv")
     kol = [c for c in e.columns if c.startswith(("itf_", "has_"))] + \
         ["sn", "dugum", "erisim_noktasi_sayisi"]
     d = pd.DataFrame(g.drop(columns="geometry")).merge(e[kol], on="sn", how="left")
@@ -113,23 +133,23 @@ def toplanma(tsu):
 
 
 @st.cache_data
-def tsunami_alani(tsu):
+def tsunami_alani(tsu, slug):
     if not tsu:
         return None
-    yol = PROC / "tsunami" / f"kadikoy_tsunami_alani_{tsu}.geojson"
+    yol = PROC / alt_dizin("tsunami", slug) / f"{slug}_tsunami_alani_{tsu}.geojson"
     return gpd.read_file(yol).to_crs(4326).__geo_interface__ if yol.exists() else None
 
 
 @st.cache_data(show_spinner="Yol ağı yükleniyor…")
-def yol_kapanma(tsu):
-    g = gpd.read_file(PROC / f"kadikoy_yol_kapanma{ek03(tsu)}.geojson").to_crs(4326)
+def yol_kapanma(tsu, slug):
+    g = gpd.read_file(PROC / f"{slug}_yol_kapanma{ek03(tsu)}.geojson").to_crs(4326)
     return g
 
 
 @st.cache_resource(show_spinner="Yol düğümleri okunuyor…")
-def dugum_koordinatlari():
+def dugum_koordinatlari(slug):
     """graphml'den yalnizca dugum id / x / y okunur (osmnx gerektirmez)."""
-    yol = RAW / "osm" / "kadikoy_yol_agi.graphml"
+    yol = RAW / "osm" / f"{slug}_yol_agi.graphml"
     ns = "{http://graphml.graphdrawing.org/xmlns}"
     anahtar = {}
     koord = {}
@@ -209,17 +229,24 @@ class RotaAgi:
 
 
 @st.cache_resource(show_spinner="Rota ağı kuruluyor…")
-def rota_agi(tsu):
-    return RotaAgi(yol_kapanma(tsu), dugum_koordinatlari())
+def rota_agi(tsu, slug):
+    return RotaAgi(yol_kapanma(tsu, slug), dugum_koordinatlari(slug))
 
 
 # --------------------------------------------------------------------------
 # Kenar cubugu
 # --------------------------------------------------------------------------
-st.sidebar.title("🚒 Kadıköy Deprem\nKarar Destek Paneli")
+st.sidebar.title("🚒 İstanbul Deprem\nKarar Destek Paneli")
+_q = str(st.query_params.get("ilce", "")).casefold()
+_ilk = next((i for i, (k, v) in enumerate(AYARLAR.items())
+             if _q in (k.casefold(), v["slug"])), 0)
+ILCE = st.sidebar.selectbox("İlçe", list(AYARLAR), index=_ilk,
+                            help="Aynı model iki ilçeye uygulandı. Zeytinburnu'nda "
+                                 "İBB sıvılaşma haritası da yol kapanmasına eklidir.")
+SLUG = AYARLAR[ILCE]["slug"]
 sen_ad = st.sidebar.selectbox("Deprem senaryosu", list(SENARYOLAR), index=0,
                               help="İBB'nin Mw 7.5 gece senaryosu temel alınır. "
-                                   "Tsunami senaryoları İBB–ODTÜ 2020 Kadıköy "
+                                   "Tsunami senaryoları İBB–ODTÜ 2020 tsunami "
                                    "tsunami raporundaki üç kaynaktır.")
 TSU = SENARYOLAR[sen_ad]
 BINA, KIRILGAN = True, "orta"
@@ -232,10 +259,11 @@ if TSU:
             "Bina kırılganlığı varsayımı", ["dusuk", "orta", "yuksek"], value="orta",
             format_func={"dusuk": "Düşük", "orta": "Orta", "yuksek": "Yüksek"}.get)
 
-poli = mahalle_poligonlari()
+poli = mahalle_poligonlari(ILCE)
 MAHALLELER = sorted(poli["mahalle"].tolist(), key=lambda s: s.replace("İ", "I"))
-mah_sec = st.sidebar.selectbox("Mahalle", ["Tüm Kadıköy"] + MAHALLELER)
-MAH = None if mah_sec == "Tüm Kadıköy" else mah_sec
+TUMU = f"Tüm {ILCE}"
+mah_sec = st.sidebar.selectbox("Mahalle", [TUMU] + MAHALLELER)
+MAH = None if mah_sec == TUMU else mah_sec
 
 st.sidebar.markdown("---")
 st.sidebar.caption(
@@ -245,13 +273,13 @@ st.sidebar.caption(
     "Varsayımlar son sekmede listelenir.")
 
 # Senaryoya bagli tablolar
-mah_eris = csv(f"kadikoy_mahalle_erisim{ek03(TSU)}.csv")
-dag_ozet = csv(f"kadikoy_dagitim_ozet{ek05(TSU, BINA, KIRILGAN)}.csv")
-dag_mah = csv(f"kadikoy_dagitim_mahalle{ek05(TSU, BINA, KIRILGAN)}.csv")
-tes = tesisler()
-alanlar = toplanma(TSU)
+mah_eris = csv(f"{SLUG}_mahalle_erisim{ek03(TSU)}.csv")
+dag_ozet = csv(f"{SLUG}_dagitim_ozet{ek05(TSU, BINA, KIRILGAN)}.csv")
+dag_mah = csv(f"{SLUG}_dagitim_mahalle{ek05(TSU, BINA, KIRILGAN)}.csv")
+tes = tesisler(SLUG)
+alanlar = toplanma(TSU, SLUG)
 
-st.title("Kadıköy — Deprem Sonrası Erişim ve Kurtarma Karar Destek Paneli")
+st.title(f"{ILCE} — Deprem Sonrası Erişim ve Kurtarma Karar Destek Paneli")
 st.caption(f"Senaryo: **{sen_ad}**"
            + (f" · tsunami bina hasarı: **{'açık' if BINA else 'kapalı'}**" if TSU else "")
            + f" · Seçili alan: **{mah_sec}**")
@@ -329,16 +357,18 @@ if BOLUM == SEKMELER[0]:
         if oz is not None:
             c = st.columns(4)
             c[0].metric("72 saatte ulaşılan çok ağır hasarlı bina",
-                        yuzde(oz["kadikoy_cok_agir_72s_oran_ort"]),
+                        yuzde(oz[f"{SLUG}_cok_agir_72s_oran_ort"]),
                         help="İzinli personel çağrılır + en ağır bina önce")
             c[1].metric("Kötü senaryoda (en kötü %5 sınırı)",
-                        yuzde(oz["kadikoy_cok_agir_72s_oran_p05"]))
-            c[2].metric("Medyan ilk ulaşma süresi", f"{oz['kadikoy_cok_agir_medyan_saat_ort']:.0f} saat")
+                        yuzde(oz[f"{SLUG}_cok_agir_72s_oran_p05"]))
+            c[2].metric("Medyan ilk ulaşma süresi", saat_metni(oz[f"{SLUG}_cok_agir_medyan_saat_ort"]),
+                        help="Çok ağır hasarlı binaların yarısına ilk ekibin ulaştığı an. "
+                             "'> 240 saat': 10 günlük simülasyon içinde yarısına ulaşılamadı.")
             dis = ozet_satiri("dis_takviye")
             if dis is not None:
-                c[3].metric("Dış takviye gelirse (72 sa)", yuzde(dis["kadikoy_cok_agir_72s_oran_ort"]))
+                c[3].metric("Dış takviye gelirse (72 sa)", yuzde(dis[f"{SLUG}_cok_agir_72s_oran_ort"]))
         st.markdown(
-            "**Ana mesaj:** Kadıköy'de yol kapanmaları itfaiyenin toplanma alanlarına "
+            f"**Ana mesaj:** {ILCE} ilçesinde yol kapanmaları itfaiyenin toplanma alanlarına "
             "ulaşmasını dakikalar düzeyinde geciktirir; ancak enkaz altındaki binalara "
             "ulaşmanın asıl sınırı **ekip sayısıdır**. Dış takviye ve en ağır hasarlı binaya "
             "öncelik vermek sonucu en çok değiştiren iki karardır.")
@@ -421,7 +451,7 @@ if BOLUM == SEKMELER[1]:
                                       aliases=["Mahalle", olcu_ad[renk_olcu]], localize=True),
     ).add_to(m)
 
-    yollar = yol_kapanma(TSU)
+    yollar = yol_kapanma(TSU, SLUG)
     gos = yollar[yollar["p_kapanma"] >= esik][["name", "sinif", "p_kapanma", "p_enkaz",
                                                 "p_tsunami", "acil_yol", "geometry"]].copy()
     gos["name"] = gos["name"].fillna("(adsız)")
@@ -438,7 +468,7 @@ if BOLUM == SEKMELER[1]:
     ).add_to(m)
 
     if "Tsunami alanı" in katman and TSU:
-        ta = tsunami_alani(TSU)
+        ta = tsunami_alani(TSU, SLUG)
         if ta:
             folium.GeoJson(ta, name="Tsunami taşkın alanı",
                            style_function=lambda f: {"fillColor": "#2c7fb8", "color": "#2c7fb8",
@@ -480,7 +510,7 @@ if BOLUM == SEKMELER[2]:
         "enkaz riski yüksek sokaklardan kaçınır: biraz daha uzun sürebilir ama açık kalma "
         "olasılığı daha yüksektir. Ağırlık kaydırıcısı, bir yol parçasının kapanma riskine "
         "kaç saniyelik ceza verildiğini belirler.")
-    ag = rota_agi(TSU)
+    ag = rota_agi(TSU, SLUG)
     itf = tes[tes["tur"] == "itfaiye"].copy()
     itf_dugum = {}
     for _, r in itf.iterrows():
@@ -533,7 +563,7 @@ if BOLUM == SEKMELER[2]:
 
         @st.cache_data(show_spinner="Senaryolar simüle ediliyor…")
         def hizli_mc(tsu, kaynak, hedef, k1, k2, n, tohum):
-            ag_ = rota_agi(tsu)
+            ag_ = rota_agi(tsu, SLUG)
             rng = np.random.default_rng(tohum)
             a1 = np.empty(n, bool)
             a2 = np.empty(n, bool)
@@ -666,8 +696,8 @@ if BOLUM == SEKMELER[4]:
         "tekrar oynatır. Tekrar sayısı arttıkça sonuçlar sabitlenir. Aşağıdaki grafikler 300'den "
         "5.000 tekrara kadar sonucun ve **%95 güven aralığının** nasıl değiştiğini gösterir. "
         "(Bu analiz temel deprem senaryosu için yapılmıştır.)")
-    y3, y5, t5 = csv("monte_carlo/03_yakinsama.csv"), csv("monte_carlo/05_yakinsama.csv"), \
-        csv("monte_carlo/05_tekrarlar.csv")
+    y3, y5, t5 = csv(alt_dizin("monte_carlo", SLUG) + "/03_yakinsama.csv"), csv(alt_dizin("monte_carlo", SLUG) + "/05_yakinsama.csv"), \
+        csv(alt_dizin("monte_carlo", SLUG) + "/05_tekrarlar.csv")
     if y3 is None:
         st.warning("Monte Carlo çıktıları bulunamadı: `python src/09_monte_carlo_yakinsama.py`")
     else:
@@ -716,14 +746,14 @@ if BOLUM == SEKMELER[4]:
                           help=f"%95 GA: {yuzde(s5['cok_agir_72s_ga_alt'], 1)} – "
                                f"{yuzde(s5['cok_agir_72s_ga_ust'], 1)}")
                 st.metric("En kötü %5 senaryonun ortalaması", yuzde(s5["en_kotu5_ort"], 1))
-                st.metric("Medyan ilk ulaşma süresi", f"{s5['ilk_ulasma_medyan_saat']:.1f} saat")
+                st.metric("Medyan ilk ulaşma süresi", saat_metni(s5['ilk_ulasma_medyan_saat'], 1))
                 st.caption("İzinli personel çağrılır + en ağır hasarlı bina önce politikası.")
         with st.expander("Yakınsama tablosu (tüm N değerleri)"):
             st.dataframe(y5, hide_index=True, width="stretch")
             st.dataframe(y3, hide_index=True, width="stretch")
-        if (ORNEK / "monte_carlo_yakinsama.png").exists():
+        if (ornek("monte_carlo_yakinsama.png", SLUG)).exists():
             with st.expander("Ayrıntılı yakınsama grafiği"):
-                st.image(str(ORNEK / "monte_carlo_yakinsama.png"))
+                st.image(str(ornek("monte_carlo_yakinsama.png", SLUG)))
 
 
 # --------------------------------------------------------------------------
@@ -742,7 +772,7 @@ if BOLUM == SEKMELER[5]:
     d = dag_ozet.copy()
     d["Kapasite"] = d["kapasite"].map(KAPASITE_AD)
     d["Politika"] = d["politika"].map(POLITIKA_AD)
-    b = f"kadikoy_{metrik}"
+    b = f"{SLUG}_{metrik}"
     kisa_pol = {"en_agir_once": "en ağır önce", "en_yakin": "en yakın önce"}
     d["Senaryo"] = d["Kapasite"] + " · " + d["politika"].map(kisa_pol)
     sira = [f"{KAPASITE_AD[k]} · {kisa_pol[p]}" for k in KAPASITE_AD for p in kisa_pol]
@@ -763,15 +793,13 @@ if BOLUM == SEKMELER[5]:
     if nb is not None and iz is not None and di is not None:
         st.markdown(
             f"**Karar için okuma:** Yalnız nöbetçi vardiya ile çok ağır hasarlı binaların "
-            f"{yuzde(nb['kadikoy_cok_agir_72s_oran_ort'])}'ına 72 saatte ulaşılabilir. İzinli "
-            f"personel çağrıldığında bu {yuzde(iz['kadikoy_cok_agir_72s_oran_ort'])}, dış takviyeyle "
-            f"{yuzde(di['kadikoy_cok_agir_72s_oran_ort'])} olur. 'En ağır bina önce' kuralı her "
+            f"{yuzde(nb[f'{SLUG}_cok_agir_72s_oran_ort'])}'ına 72 saatte ulaşılabilir. İzinli "
+            f"personel çağrıldığında bu {yuzde(iz[f'{SLUG}_cok_agir_72s_oran_ort'])}, dış takviyeyle "
+            f"{yuzde(di[f'{SLUG}_cok_agir_72s_oran_ort'])} olur. 'En ağır bina önce' kuralı her "
             f"kapasite düzeyinde 'en yakın bina önce'den belirgin şekilde iyidir.")
 
     st.markdown("##### Mahalle bazında ilk ulaşma süresi (medyan, saat)")
-    dm = dag_mah.rename(columns={"medyan_saat_izinli_cagrisi": KAPASITE_AD["izinli_cagrisi"],
-                                 "medyan_saat_dis_takviye": KAPASITE_AD["dis_takviye"],
-                                 "medyan_saat_deniz_takviye": KAPASITE_AD["deniz_takviye"]})
+    dm = dag_mah.rename(columns={f"medyan_saat_{k}": v for k, v in KAPASITE_AD.items()})
     if MAH:
         dm = dm[dm["mahalle"] == MAH]
     st.dataframe(
@@ -784,7 +812,7 @@ if BOLUM == SEKMELER[5]:
                                                                         format="%.0f"),
                        "cok_agir_hasarli_bina_sayisi": "Çok ağır bina",
                        **{KAPASITE_AD[k]: st.column_config.NumberColumn(KAPASITE_AD[k] + " (sa)", format="%.0f")
-                          for k in ("izinli_cagrisi", "dis_takviye", "deniz_takviye")},
+                          for k in KAPASITE_AD if KAPASITE_AD[k] in dm.columns},
                        "istasyon": "Sorumlu istasyon", "mahalle": "Mahalle"})
 
     st.markdown("---")
@@ -792,7 +820,7 @@ if BOLUM == SEKMELER[5]:
     st.caption("Basit kapasite formülü: bitirme süresi = kurtarma gereken bina × bina başı süre ÷ "
                "ekip sayısı × (24 ÷ günlük çalışma saati). Yolları ve sırayı hesaba katmaz; "
                "hangi istasyonun darboğaz olduğunu hızlıca görmek içindir.")
-    ik = csv("kadikoy_istasyon_kapasite.csv")
+    ik = csv(f"{SLUG}_istasyon_kapasite.csv")
     c = st.columns(5)
     ekip_c = c[0].slider("Ekip sayısı çarpanı", 0.5, 4.0, 1.0, 0.25,
                          help="2 = izinli vardiya da katıldı")
@@ -846,13 +874,13 @@ if BOLUM == SEKMELER[6]:
     st.caption(f"{(par['kaynak_turu'] == 'varsayim').sum()} parametre açıkça **varsayım** olarak "
                "işaretlidir; bunların etkisi aşağıdaki duyarlılık analiziyle ölçülmüştür.")
     c = st.columns(2)
-    if (ORNEK / "duyarlilik_tornado.png").exists():
+    if (ornek("duyarlilik_tornado.png", SLUG)).exists():
         c[0].markdown("##### Duyarlılık (hangi varsayım sonucu en çok değiştiriyor?)")
-        c[0].image(str(ORNEK / "duyarlilik_tornado.png"))
-    if (ORNEK / "model_dogrulama.png").exists():
+        c[0].image(str(ornek("duyarlilik_tornado.png", SLUG)))
+    if (ornek("model_dogrulama.png", SLUG)).exists():
         c[1].markdown("##### Model doğrulaması")
-        c[1].image(str(ORNEK / "model_dogrulama.png"))
-    b_sen = csv("dogrulama/B_senaryolar.csv")
+        c[1].image(str(ornek("model_dogrulama.png", SLUG)))
+    b_sen = csv(alt_dizin("dogrulama", SLUG) + "/B_senaryolar.csv")
     if b_sen is not None:
         st.markdown("##### Senaryo karşılaştırması (doğrulama B)")
         st.dataframe(b_sen[["senaryo", "izinli_72s", "izinli_72s_kotu5", "izinli_medyan_saat",
@@ -866,11 +894,11 @@ if BOLUM == SEKMELER[6]:
                                     "alan_p90_ort_dk": st.column_config.NumberColumn("Alan p90 ort. (dk)", format="%.2f"),
                                     "alan_p90_en_kotu_dk": st.column_config.NumberColumn("Alan p90 en kötü (dk)", format="%.1f"),
                                     "ulasilamaz_ort": st.column_config.NumberColumn("Ulaşılamaz", format="percent")})
-    c3 = csv("dogrulama/C3_zamanlama.csv")
+    c3 = csv(alt_dizin("dogrulama", SLUG) + "/C3_zamanlama.csv")
     if c3 is not None:
         with st.expander("Gerçek depremlerle karşılaştırma (Haiti, Marmara, Kahramanmaraş…)"):
             st.dataframe(c3, hide_index=True, width="stretch")
-            st.caption("Kadıköy için gerçek deprem sonrası veri yoktur; karşılaştırma büyüklük "
+            st.caption(f"{ILCE} için gerçek deprem sonrası veri yoktur; karşılaştırma büyüklük "
                        "sırası ve yön tutarlılığı içindir (örüntü tabanlı doğrulama).")
     st.warning("**Sınırlılıklar:** Sivil (gönüllü) kurtarma, deprem sonrası yangınlar, trafik "
                "sıkışıklığı ve gerçek zamanlı bilgi paylaşımı modellenmedi. İlk 24 saat bu nedenle "

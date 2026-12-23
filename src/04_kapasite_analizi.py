@@ -52,7 +52,7 @@ RAW = PROJE / "data" / "raw"
 IBB = RAW / "ibb"
 PROC = PROJE / "data" / "processed"
 ORNEK = PROJE / "examples"
-ILCE = "Kadıköy"
+from ilce import ILCE, SLUG, AYAR, ilce_dizini, ornek_adi  # noqa: E402,F401  (hedef ilce)
 UTM = 32635
 
 # -----------------------------------------------------------------
@@ -80,7 +80,7 @@ def log(msg):
 
 def rota_modulu():
     """03 numarali scriptteki yol agi fonksiyonlarini tekrar kullan."""
-    yol = PROJE / "src" / "03_kadikoy_rota_analizi.py"
+    yol = PROJE / "src" / "03_rota_analizi.py"
     spec = importlib.util.spec_from_file_location("rota", yol)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -206,7 +206,7 @@ def kapasite_tablosu(istasyon, mah):
     icerde = mah[mah["talebe_dahil"]]
     g = icerde.groupby("istasyon_i").agg(
         mahalle_sayisi=("mahalle", "size"),
-        kadikoy_mahalle=("ilce", lambda s: int((s == ILCE).sum())),
+        **{f"{SLUG}_mahalle": ("ilce", lambda s: int((s == ILCE).sum()))},
         cok_agir=("cok_agir_hasarli_bina_sayisi", "sum"),
         agir=("agir_hasarli_bina_sayisi", "sum"),
         talep_bina=("talep_bina", "sum"),
@@ -215,7 +215,7 @@ def kapasite_tablosu(istasyon, mah):
     eksik = mah[~mah["tam_icinde"] & ~mah["dis_istasyon_daha_yakin"]].groupby(
         "istasyon_i").size().rename("kismi_mahalle")
     t = istasyon.join(g).join(eksik).fillna({"kismi_mahalle": 0, "mahalle_sayisi": 0,
-                                             "kadikoy_mahalle": 0, "talep_bina": 0})
+                                             f"{SLUG}_mahalle": 0, "talep_bina": 0})
     t["bina_basina_ekip"] = (t["talep_bina"] / t["ekip"]).round(1)
     t["bitirme_saat"] = bitirme_saati(t["talep_bina"], t["ekip"], KURTARMA_SAAT).round(0)
     t["kritik_surede_oran"] = np.minimum(
@@ -267,7 +267,7 @@ def harita(istasyon, mah, ilce_geom):
                                            "weight": 1, "fillOpacity": 0.45 if t else 0.12,
                                            "dashArray": None if t else "4,4"}).add_to(fg)
     fg.add_to(m)
-    folium.GeoJson(ilce_geom.__geo_interface__, name="Kadıköy sınırı",
+    folium.GeoJson(ilce_geom.__geo_interface__, name=f"{ILCE} sınırı",
                    style_function=lambda _: {"fill": False, "color": "#000",
                                              "weight": 3}).add_to(m)
     fg = folium.FeatureGroup(name="İtfaiye istasyonları")
@@ -276,7 +276,7 @@ def harita(istasyon, mah, ilce_geom):
             pop = (f"<b>{s['ad']}</b> ({s['Statü']})<br>"
                    f"Tahmini ekip: {s['ekip']:.1f} (sınır: {s['ekip_siniri']})<br>"
                    f"Sorumlu mahalle: {int(s['mahalle_sayisi'])} "
-                   f"(Kadıköy: {int(s['kadikoy_mahalle'])})<br>"
+                   f"({ILCE}: {int(s[f'{SLUG}_mahalle'])})<br>"
                    f"Kurtarma gereken bina: {s['talep_bina']:.0f}<br>"
                    f"Hepsine bir kez ulaşma: <b>~{s['bitirme_saat']:.0f} saat "
                    f"({s['bitirme_saat'] / 24:.1f} gün)</b><br>"
@@ -302,10 +302,10 @@ def harita(istasyon, mah, ilce_geom):
       Soluk/kesikli mahalle = talebe dahil değil (yol ağı kenarında veya alan dışı bir istasyona daha yakın)<br>
       Varsayımlar: bina başına {KURTARMA_SAAT:.0f} saat, ağır hasarlıların
       %{100 * AGIR_PAYI:.0f}'i kurtarma ister, 1 vardiya görevde<br>
-      <span style="color:#666">src/04_kadikoy_kapasite_analizi.py</span>
+      <span style="color:#666">src/04_kapasite_analizi.py</span>
     </div>"""
     m.get_root().html.add_child(folium.Element(lejant))
-    yol = ORNEK / "kadikoy_kapasite_haritasi.html"
+    yol = ORNEK / f"{SLUG}_kapasite_haritasi.html"
     m.save(yol)
     log(f"   Harita: {yol.relative_to(PROJE)} ({yol.stat().st_size / 1e6:.1f} MB)")
 
@@ -332,37 +332,37 @@ def main():
     kad_ist = t[t.index.isin(kad_mah["istasyon_i"].unique())]
 
     kol = ["ad", "İlçe", "Statü", "ekip", "ekip_siniri", "mahalle_sayisi",
-           "kadikoy_mahalle", "cok_agir", "agir", "talep_bina", "can_kaybi",
+           f"{SLUG}_mahalle", "cok_agir", "agir", "talep_bina", "can_kaybi",
            "bina_basina_ekip", "bitirme_saat", "kritik_surede_oran",
            "talep_eksik_olabilir", "yangin_araci", "kurtarma_araci", "nobetci_personel"]
     t[kol].round(2).sort_values("bitirme_saat", ascending=False).to_csv(
-        PROC / "kadikoy_istasyon_kapasite.csv", index=False, encoding="utf-8-sig")
+        PROC / f"{SLUG}_istasyon_kapasite.csv", index=False, encoding="utf-8-sig")
     mah[["ilce", "mahalle", "istasyon", "istasyona_sure_dk", "tam_icinde",
          "dis_istasyon_daha_yakin", "talebe_dahil",
          "cok_agir_hasarli_bina_sayisi", "agir_hasarli_bina_sayisi", "talep_bina"]
-        ].to_csv(PROC / "kadikoy_mahalle_istasyon_atama.csv", index=False,
+        ].to_csv(PROC / f"{SLUG}_mahalle_istasyon_atama.csv", index=False,
                  encoding="utf-8-sig")
 
     log("4/4 - Harita olusturuluyor...")
     harita(t, mah, kad.geometry.iloc[0])
 
     # --- Ozet ---
-    log("\n=== KADIKOY MAHALLELERINE HIZMET EDEN ISTASYONLAR ===")
+    log(f"\n=== {ILCE.upper()} MAHALLELERINE HIZMET EDEN ISTASYONLAR ===")
     for _, s in kad_ist.sort_values("bitirme_saat", ascending=False).iterrows():
         log(f"  {s['ad'][:30]:30s} {s['Statü'][:6]:6s} ekip {s['ekip']:4.1f} | "
-            f"{int(s['mahalle_sayisi']):2d} mahalle (Kadikoy {int(s['kadikoy_mahalle'])})"
+            f"{int(s['mahalle_sayisi']):2d} mahalle ({ILCE} {int(s[f'{SLUG}_mahalle'])})"
             f" | talep {s['talep_bina']:5.0f} bina | ~{s['bitirme_saat']:4.0f} saat "
             f"| 72 saatte %{100 * s['kritik_surede_oran']:.0f}"
             + ("  [talep eksik olabilir]" if s["talep_eksik_olabilir"] else ""))
-    log("\n  Kadikoy mahallelerinin atandigi istasyonlar:")
+    log(f"\n  {ILCE} mahallelerinin atandigi istasyonlar:")
     for ad, g in kad_mah.groupby("istasyon"):
         log(f"    {ad}: {', '.join(sorted(g['mahalle']))}")
 
     d = duyarlilik(kad_ist, kad_mah)
-    log("\n=== DUYARLILIK: yalnizca Kadikoy talebi, Kadikoy'e hizmet eden "
+    log(f"\n=== DUYARLILIK: yalnizca {ILCE} talebi, {ILCE} mahallelerine hizmet eden "
         "istasyonlarin TUM ekipleriyle (iyimser) ===")
     log(d.to_string(index=False))
-    d.to_csv(PROC / "kadikoy_kapasite_duyarlilik.csv", index=False, encoding="utf-8-sig")
+    d.to_csv(PROC / f"{SLUG}_kapasite_duyarlilik.csv", index=False, encoding="utf-8-sig")
 
 
 if __name__ == "__main__":

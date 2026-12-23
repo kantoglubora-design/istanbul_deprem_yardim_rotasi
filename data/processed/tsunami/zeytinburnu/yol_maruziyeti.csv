@@ -1,0 +1,4 @@
+﻿senaryo,taskindaki_yol_km,taskindaki_acil_yol_km,derinlik_1m_ustu_yol_km,beklenen_kapali_yol_km,kapanabilir_kenar_sayisi
+PIN,7.7,0.0,3.0,2.6,84
+LSBC,13.5,0.1,13.2,12.9,117
+LSY,14.6,0.1,14.3,14.2,118

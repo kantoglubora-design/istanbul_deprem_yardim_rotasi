@@ -1,0 +1,9 @@
+﻿senaryo,mahalle,su_seviyesi_m,alan_ibb_m2,alan_model_m2,ham_ort_derinlik,derinlik_olcegi,ort_derinlik_ibb,ort_derinlik_model,max_derinlik_ibb,max_derinlik_model
+PIN,Kazlıçeşme,4.15,382750,428616,2.78,0.298,0.83,0.83,5.95,5.27
+PIN,Sümer,1.96,900,717,0.09,8.794,0.81,0.81,1.96,0.81
+LSBC,Kazlıçeşme,5.8,721525,721766,3.06,0.925,2.83,2.83,8.93,17.88
+LSBC,Sümer,4.23,37875,46589,1.1,1.695,1.86,1.86,4.65,5.0
+LSBC,Veliefendi,8.04,2575,2867,0.79,2.195,1.73,1.73,2.99,2.83
+LSY,Kazlıçeşme,6.36,792625,792724,3.35,0.964,3.23,3.23,12.1,19.17
+LSY,Sümer,4.23,37000,46589,1.1,1.649,1.81,1.81,4.86,4.86
+LSY,Veliefendi,8.04,2650,2867,0.79,2.145,1.69,1.69,2.9,2.76

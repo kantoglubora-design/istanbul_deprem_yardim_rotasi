@@ -20,3 +20,7 @@ data/raw/ibb/kadikoy_tsunami_raporu_2020.pdf
 
 # Streamlit yerel ayarlari
 .streamlit/secrets.toml
+data/raw/ibb/ibb_mikrobolgeleme_avrupa_guney_2007.pdf
+
+# Analiz zinciri gunlukleri (tools/analiz_zinciri.py)
+logs/

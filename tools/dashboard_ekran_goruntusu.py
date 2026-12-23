@@ -3,15 +3,27 @@
 Calisan Streamlit panelinin ekran goruntulerini docs/img/ altina kaydeder.
 
     python -m streamlit run app/dashboard.py      # once paneli baslat
-    python tools/dashboard_ekran_goruntusu.py     # sonra goruntuleri al
+    python tools/dashboard_ekran_goruntusu.py     # sonra goruntuleri al (Kadikoy)
+    python tools/dashboard_ekran_goruntusu.py --ilce Zeytinburnu   # zeytinburnu_dashboard_*.png
 
 Bilgisayarda kurulu Microsoft Edge kullanilir (playwright, channel="msedge").
 """
+import argparse
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-URL = "http://127.0.0.1:8501"
+ap = argparse.ArgumentParser()
+ap.add_argument("--ilce", default="Kadıköy")
+ap.add_argument("--mahalle", default=None, help="rota karsilastirmasi icin mahalle")
+ap.add_argument("--senaryo", default=None, help="harita icin senaryo (ornek: LSY)")
+A = ap.parse_args()
+SLUG = A.ilce.casefold().translate(str.maketrans("çğıöşü", "cgiosu"))
+URL = f"http://127.0.0.1:8501/?ilce={SLUG}"
+MAHALLE = A.mahalle or ("Fikirtepe" if SLUG == "kadikoy" else "Beştelsiz")
+SENARYO = A.senaryo or ("LSY" if SLUG == "kadikoy" else None)
+# Kenar cubugu kutulari: 0 ilce, 1 senaryo, 2 mahalle
+SENARYO_KUTU, MAHALLE_KUTU = 1, 2
 CIKTI = Path(__file__).resolve().parent.parent / "docs" / "img"
 CIKTI.mkdir(parents=True, exist_ok=True)
 BEKLE_MS = 7000
@@ -55,6 +67,7 @@ def yeni_sayfa(tarayici, yukseklik=1000):
 
 
 def kaydet(sayfa, ad):
+    ad = ad if SLUG == "kadikoy" else f"{SLUG}_{ad}"
     sayfa.screenshot(path=str(CIKTI / ad))
     print("kaydedildi:", CIKTI / ad)
 
@@ -66,19 +79,21 @@ with sync_playwright() as p:
     s = yeni_sayfa(tarayici, 1050)
     kaydet(s, "dashboard_genel_bakis.png")
 
-    # 2) Harita - LSY tsunami senaryosu
+    # 2) Harita - (Kadikoy: LSY tsunami senaryosu)
     s = yeni_sayfa(tarayici, 1050)
-    sec_kenar(s, 0, "LSY")
+    if SENARYO:
+        sec_kenar(s, SENARYO_KUTU, SENARYO)
     bolum(s, "🗺️ Harita")
     s.wait_for_timeout(5000)
     kaydir(s, 'h3')
-    kaydet(s, "dashboard_harita_tsunami.png")
+    kaydet(s, "dashboard_harita_tsunami.png" if SENARYO else "dashboard_harita.png")
 
-    # 3) Rota karsilastirmasi - Fikirtepe, risk agirligi 600 sn
+    # 3) Rota karsilastirmasi - secilen mahalle, risk agirligi 600 sn
     s = yeni_sayfa(tarayici, 1250)
-    sec_kenar(s, 1, "Fikirtepe")
+    sec_kenar(s, MAHALLE_KUTU, MAHALLE)
     bolum(s, "🚒 Rota karşılaştırması")
     kaydirici = s.get_by_role("slider").first
+    kaydirici.wait_for(timeout=120_000)
     kaydirici.focus()
     for _ in range(16):  # 120 -> 600 sn (adim 30)
         s.keyboard.press("ArrowRight")

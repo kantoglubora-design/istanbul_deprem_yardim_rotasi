@@ -246,7 +246,7 @@ ILCE = st.sidebar.selectbox("İlçe", list(AYARLAR), index=_ilk,
 SLUG = AYARLAR[ILCE]["slug"]
 sen_ad = st.sidebar.selectbox("Deprem senaryosu", list(SENARYOLAR), index=0,
                               help="İBB'nin Mw 7.5 gece senaryosu temel alınır. "
-                                   "Tsunami senaryoları İBB–ODTÜ 2020 tsunami "
+                                   "Tsunami senaryoları İBB–ODTÜ 2020 "
                                    "tsunami raporundaki üç kaynaktır.")
 TSU = SENARYOLAR[sen_ad]
 BINA, KIRILGAN = True, "orta"
@@ -519,6 +519,10 @@ if BOLUM == SEKMELER[2]:
             itf_dugum[r["ad"]] = i
 
     hedefler = alanlar if MAH is None else alanlar[alanlar["mahalle"] == MAH]
+    if hedefler.empty:
+        st.info(f"{MAH} mahallesinde konumlandırılmış toplanma alanı yok; "
+                f"{ILCE} genelindeki alanlar listeleniyor.")
+        hedefler = alanlar
     hedefler = hedefler.sort_values(["mahalle", "ad"])
     c = st.columns([3, 3, 2])
     hedef_ad = c[0].selectbox(
@@ -763,7 +767,8 @@ if BOLUM == SEKMELER[5]:
     st.subheader("Ekip dağıtım senaryoları")
     st.markdown(
         "Olay tabanlı simülasyon: her çok ağır / ağır hasarlı binada kurtarma ihtiyacı doğar; "
-        "itfaiye ekipleri kapalı yolları keşfederek binalara gider. Dört kapasite durumu ve iki "
+        "itfaiye ekipleri kapalı yolları keşfederek binalara gider. "
+        f"{dag_ozet['kapasite'].nunique() if dag_ozet is not None else 4} kapasite durumu ve iki "
         "öncelik kuralı karşılaştırılır. Çubuklar ortalama, çizgiler %5–%95 aralığıdır.")
     metrik = st.radio("Ölçü", ["cok_agir_72s_oran", "cok_agir_24s_oran", "72s_oran"], horizontal=True,
                       format_func={"cok_agir_72s_oran": "Çok ağır binalar — 72 saat",
@@ -786,7 +791,7 @@ if BOLUM == SEKMELER[5]:
                  alt.Tooltip(f"{b}_p05:Q", format=".1%", title="%5"),
                  alt.Tooltip(f"{b}_p95:Q", format=".1%", title="%95")]) + \
         taban_g.mark_rule(color="black").encode(x=f"{b}_p05:Q", x2=f"{b}_p95:Q")
-    st.altair_chart(g.properties(height=340, padding={"left": 60, "top": 5, "right": 5, "bottom": 5})
+    st.altair_chart(g.properties(height=34 * d["Senaryo"].nunique() + 70, padding={"left": 60, "top": 5, "right": 5, "bottom": 5})
                     .configure_axisY(labelLimit=400), width="stretch")
     nb, iz = ozet_satiri("nobetci", "en_agir_once"), ozet_satiri()
     di = ozet_satiri("dis_takviye", "en_agir_once")
@@ -797,6 +802,13 @@ if BOLUM == SEKMELER[5]:
             f"personel çağrıldığında bu {yuzde(iz[f'{SLUG}_cok_agir_72s_oran_ort'])}, dış takviyeyle "
             f"{yuzde(di[f'{SLUG}_cok_agir_72s_oran_ort'])} olur. 'En ağır bina önce' kuralı her "
             f"kapasite düzeyinde 'en yakın bina önce'den belirgin şekilde iyidir.")
+        be = ozet_satiri("belediye_ekibi", "en_agir_once")
+        if be is not None:
+            st.markdown(
+                f"**Belediye ekibi:** izinli personele ek olarak belediyenin arama kurtarma ekibi "
+                f"3. saatte sahaya çıkarsa oran {yuzde(be[f'{SLUG}_cok_agir_72s_oran_ort'])} olur"
+                + ("; 24. saatte gelen dış takviyeden fazla." if be[f'{SLUG}_cok_agir_72s_oran_ort']
+                   > di[f'{SLUG}_cok_agir_72s_oran_ort'] else "."))
 
     st.markdown("##### Mahalle bazında ilk ulaşma süresi (medyan, saat)")
     dm = dag_mah.rename(columns={f"medyan_saat_{k}": v for k, v in KAPASITE_AD.items()})

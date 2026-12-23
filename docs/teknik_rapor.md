@@ -503,6 +503,8 @@ Rapordaki sıvılaşma tehlike haritası (250 m grid; AL: PL > 15, BL: 5 ≤ PL 
 
 ### 9.4 Erişilebilirlik ve kapasite
 
+![Zeytinburnu mahalle özeti](docs/img/zeytinburnu_sonuc_mahalle_ozeti.png)
+
 - **Hasar düzeyi:** 510 çok ağır ve 1.025 ağır hasarlı bina; 16.000 binanın %3,2'si çok ağır hasarlı (Kadıköy %0,8). Tahmini can kaybı 668 (Kadıköy 190). En riskli mahalleler Çırpıcı, Telsiz, Nuripaşa, Veliefendi, Gökalp.
 - **Yollar:** ilçe içi ortalama kapanma olasılığı %7,3 (Kadıköy %3,0).
 - **Toplanma alanları:** 17 doğrulanmış alanın tamamına itfaiye kötü durumda bile ≥%90 olasılıkla 10 dk içinde ulaşıyor; p90 ortalaması 3,3 dk, en kötü alan 6,0 dk. Mahallelere itfaiye medyan süresi 1,3–4,8 dk.
@@ -537,6 +539,8 @@ Rapordaki sıvılaşma tehlike haritası (250 m grid; AL: PL > 15, BL: 5 ≤ PL 
 - **Monte Carlo yakınsaması:** 2.000 tekrarda 72 saatlik sonuç %11,9 [11,8–12,0]; 100 tekrarlık ana tahminden (%12,3) yarım puan farklı. En kötü %5 tekrarda ~%8. Çok ağır hasarlı binaların ~%62'sine 10 günlük simülasyon ufkunda hiç ulaşılamıyor. Süreyi kısaltmak için tekrarlar paralel üretildi: ilk 700'ü ana rastgele akıştan, kalan 1.300'ü beş bağımsız akıştan.
 
 ### 9.7 İki ilçenin karşılaştırması
+
+![İki ilçenin karşılaştırması](docs/img/ilce_karsilastirma.png)
 
 | Ölçü | Kadıköy | Zeytinburnu |
 |---|---|---|

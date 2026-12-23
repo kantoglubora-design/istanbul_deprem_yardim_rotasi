@@ -220,8 +220,9 @@ python src/10_model_dogrulama.py             # 19 koşu, 6 paralel, ~30-40 dk
 $env:DEPREM_KAPANMA_MODELI = "kritik"; python src/03_rota_analizi.py
 
 # README görselleri: sonuç grafikleri ve (panel açıkken) ekran görüntüleri -> docs/img/
-python tools/readme_grafikleri.py
-python tools/dashboard_ekran_goruntusu.py    # pip install playwright; kurulu Edge'i kullanır
+python tools/readme_grafikleri.py                # iki ilçe + karşılaştırma grafiği
+python tools/dashboard_ekran_goruntusu.py        # pip install playwright; kurulu Edge'i kullanır
+python tools/dashboard_ekran_goruntusu.py --ilce Zeytinburnu   # zeytinburnu_dashboard_*.png
 
 # Yalnızca yol ağını farklı genişlikte yeniden indirmek için:
 python src/00_veri_indir.py --sadece-yol --tampon 4500
@@ -516,6 +517,10 @@ Kritik yollar, itfaiyelerden en hızlı rota ağacında en çok noktaya hizmet e
 
 Aynı model, aynı parametrelerle (orta değerler) Zeytinburnu'na uygulandı. İlçeye özgü girdiler: Zeytinburnu Belediyesi'nin toplanma alanı listesi, İBB Avrupa Yakası Güneyi mikrobölgeleme raporunun sıvılaşma haritası, İBB–ODTÜ tsunami tabloları, iki deniz giriş noktası ve belediye arama kurtarma ekibi (ZAK).
 
+![Zeytinburnu karar destek paneli — genel bakış](docs/img/zeytinburnu_dashboard_genel_bakis.png)
+
+![Zeytinburnu mahalleleri: risk, itfaiye erişimi, 72 saatte kurtarma](docs/img/zeytinburnu_sonuc_mahalle_ozeti.png)
+
 ### Hasar düzeyi ve risk
 
 - İBB senaryosunda Zeytinburnu'nda **510 çok ağır ve 1.025 ağır hasarlı bina** var (16.000 binanın %3.2'si çok ağır hasarlı). Kadıköy'de bu sayılar 208 / 505 (25.210 binanın %0.8'i). Yani Zeytinburnu'nda yıkılma oranı Kadıköy'ün **4 katı**; tahmini can kaybı 668 (Kadıköy 190).
@@ -528,12 +533,20 @@ Aynı model, aynı parametrelerle (orta değerler) Zeytinburnu'na uygulandı. İ
 2. OSM ilçe sınırlarıyla kenar hizalaması yapılıyor (kayma ~80 m düzeltildi).
 3. Renk sınıflandırmasıyla AL / BL / CL poligonları üretiliyor. Kontrol görseli: [`examples/sivilasma_sayisallastirma_kontrol.png`](examples/sivilasma_sayisallastirma_kontrol.png).
 
+![Sıvılaşma haritasının sayısallaştırılması](examples/sivilasma_sayisallastirma_kontrol.png)
+
+*Sayısallaştırma kontrolü: üretilen AL (kırmızı), BL (sarı) ve CL (mavi) poligonları rapor haritasının üzerinde; mavi çizgiler OSM'deki Zeytinburnu mahalle sınırları.*
+
 Bulgular:
 - Haritada **Zeytinburnu'nun içinde AL hücresi neredeyse yok**; ilçede ~150 yol parçası (~9 km) BL, yalnızca 1 parça AL hücresinde. Yoğun AL şeridi doğudaki Fatih kıyısında (Yedikule–Samatya). "Zeytinburnu'nun büyük kısmı sıvılaşabilir" yönündeki haberler İBB'nin grid haritasıyla desteklenmiyor.
 - BL hücresindeki yollarda sıvılaşma kaynaklı kapanma olasılığı ortalama %5 (en fazla %10), tek AL parçasında %30. Sıvılaşma ilçe ortalamasını çok az değiştiriyor; Fatih yönündeki komşu yolları daha çok etkiliyor.
 - Duyarlılık analizinde dört sıvılaşma parametresinin hiçbiri ilk altıya girmiyor.
 
 ### Yol ağı ve erişilebilirlik (1.000 senaryo)
+
+![Zeytinburnu: yol kapanma olasılığı haritası](docs/img/zeytinburnu_dashboard_harita.png)
+
+![Zeytinburnu toplanma alanlarına itfaiye erişim süresi](docs/img/zeytinburnu_sonuc_toplanma_erisim.png)
 
 - İlçedeki yol parçalarının ortalama kapanma olasılığı **%7.3** (Kadıköy %3.0). Yüksek hasar oranı dar sokaklarla birleşince kapanmalar Kadıköy'ün yaklaşık 2.5 katı.
 - Toplanma alanları: belediyenin listesindeki 33 alanın 20'si konumlandırıldı, **17'si doğrulandı**. Doğrulanmış alanların **tamamına** itfaiye kötü durumda bile ≥%90 olasılıkla 10 dk içinde ulaşıyor. Ortalama kötü durum (p90) 3.3 dk, en kötü alan 6.0 dk.
@@ -557,12 +570,16 @@ Zeytinburnu'ndaki çok ağır hasarlı binaların ilk 72 saatte ilk ekibin ulaş
 | + 10 dış ekip (24. saat, deniz) | %17 | **%26** |
 | + izinli + belediye ekibi (ZAK, 3. saat) | %16 | **%24** |
 
+![Zeytinburnu ekip dağıtım senaryoları (panel)](docs/img/zeytinburnu_dashboard_ekip_dagitimi.png)
+
 - **Kapasite çok yetersiz.** Kadıköy'de %84 olan sonuç (izinli + en ağır önce) Zeytinburnu'nda **%12**. Çok ağır hasarlı binaların yarısına ilk ekibin ulaşması 10 günü (240 saat) aşıyor; yalnızca istasyonun yanındaki Gökalp'te 72 saatte %85.
 - **Belediye ekibi kapasiteyi yaklaşık iki katına çıkarıyor**: dış yardım beklemeden %12 → %24. Bu, 24. saatte gelen 10 dış ekibin karayoluyla sağladığından (%19) fazla, çünkü belediye ekibi 21 saat daha erken sahada.
 - **Deniz yolu Zeytinburnu'nda karayolundan belirgin şekilde iyi** (%19 → %26), Kadıköy'de fark yoktu. Kadıköy'de istasyonlar kıyıya yakındı; Zeytinburnu'nda tek istasyon iç kesimde ve yükü çok ağır. Denizden gelen ekipler istasyonun dolu bölgesine girmeden işe başlıyor; komşu istasyonlara düşen Maltepe, Merkezefendi ve Seyitnizam'da medyan ilk ulaşma yalnızca deniz senaryosunda 10 günün altına iniyor (30 / 82 / 113 saat).
 - **Belediye senaryosu duyarlılığı** (diğer parametreler orta): personel katılımı %40 / %80 ile %20 / %29; sahaya çıkış 1 / 6. saat ile %25 / %24; hafif seviye ekip verimi %30 / %70 ile %23 / %26. Sonucu en çok **kaç kişinin gelebildiği** belirliyor, çıkış saati değil.
 
 ### Tsunami
+
+![Zeytinburnu tsunami senaryolarında 72 saatte ulaşılan çok ağır hasarlı bina oranı](docs/img/zeytinburnu_sonuc_tsunami_karsilastirma.png)
 
 - **Su basma alanı ve yol ağı**: taşkında 7.7 / 13.5 / 14.6 km yol var (PIN / LSBC / LSY); derinlikle ağırlıklandırınca 2.6 / 12.9 / 14.2 km'nin kapanması bekleniyor. 1. derece acil ulaşım yolu neredeyse etkilenmiyor (≤0.1 km).
 - **Kazlıçeşme'de itfaiye erişimi belirgin düşüyor**: ≤10 dk ulaşma olasılığı tsunami yok %97, PIN %93, LSBC %65, LSY %62. Diğer mahalleler etkilenmiyor.
@@ -592,6 +609,8 @@ Zeytinburnu'ndaki çok ağır hasarlı binaların ilk 72 saatte ilk ekibin ulaş
 
 Grafik: [`examples/zeytinburnu_model_dogrulama.png`](examples/zeytinburnu_model_dogrulama.png), tablolar: `data/processed/dogrulama/zeytinburnu/`.
 
+![Zeytinburnu model doğrulaması](examples/zeytinburnu_model_dogrulama.png)
+
 - **Stres testleri**: ekip sayısı ×2 ile %12 → %24, ×0.5 ile %6; kurtarma süresi 3 / 9 saat ile %23 / %8. Kadıköy'de üst uç %100'de doyuyordu; Zeytinburnu'nda sonuç ekip sayısıyla **neredeyse doğrusal** (esneklik ≈ 0.94–1.03). Sistem tamamen kapasite sınırlı.
 - **Kapanma senaryoları**: kritik yolların kapanması kötü durum süresini 3.3'ten 5.0 dk'ya çıkarıyor ve **alanların %5.9'unu ulaşılamaz bırakıyor** (Kadıköy'de %0). Kümelenmiş hasarda ulaşılamama %0.5 (Kadıköy %0.1). Zeytinburnu'nun ağı Kadıköy'ünkinden daha az yedekli.
 - **Antakya örüntüsü (C2)**: İBB hasarıyla (%3.2 çok ağır) itfaiyeden toplanma alanlarına rotaların %64'ü bozuluyor; hasar ×2'de (%6.4, Hatay il geneline yakın) **%82**. Antakya'da gözlenen %80 ile çok yakın.
@@ -601,6 +620,8 @@ Grafik: [`examples/zeytinburnu_model_dogrulama.png`](examples/zeytinburnu_model_
 ### Monte Carlo yakınsaması (Zeytinburnu)
 
 Yöntem Kadıköy'le aynı. Dağıtım simülasyonunun 2.000 tekrarı süreyi kısaltmak için paralel üretildi: ilk 700 tekrar ana simülasyonla aynı rastgele akıştan (ilk 100'ü ana koşuyla birebir aynı), kalan 1.300 tekrar beş bağımsız akıştan (`--b-dosya`, farklı `--tohum-05`). Grafik: [`examples/zeytinburnu_monte_carlo_yakinsama.png`](examples/zeytinburnu_monte_carlo_yakinsama.png).
+
+![Zeytinburnu Monte Carlo yakınsaması](examples/zeytinburnu_monte_carlo_yakinsama.png)
 
 **Yol erişilebilirliği** (itfaiyeden 17 toplanma alanına):
 
@@ -624,6 +645,8 @@ Yöntem Kadıköy'le aynı. Dağıtım simülasyonunun 2.000 tekrarı süreyi k�
 - **Harita renkleri** 300 senaryoda bile değişmiyor; Zeytinburnu'nda 17 alanın hepsi eşiklerden uzak.
 
 ## ⚖️ İki ilçenin karşılaştırması
+
+![İki ilçenin karşılaştırması: kapasite senaryoları, hasar ve yol erişimi](docs/img/ilce_karsilastirma.png)
 
 | Ölçü | Kadıköy | Zeytinburnu |
 |---|---|---|

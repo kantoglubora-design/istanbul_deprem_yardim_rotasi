@@ -22,11 +22,13 @@ Son güncelleme: 2026-12-24 (Claude). Kurallar: `AGENTS.md`, görevler: `TASKS.m
 
 | Ölçü | Kadıköy | Zeytinburnu |
 |---|---|---|
-| İlçe içi yol parçalarında ortalama kapanma olasılığı | %3,8 | %7,3 |
+| İlçe içi yol parçalarında ortalama kapanma olasılığı | %3,9 | %7,3 |
 | İndirilen tüm ağda ortalama kapanma olasılığı | %3,0 | %9,1 |
 | Analizdeki doğrulanmış toplanma alanı | 138 | 17 |
 
 ## Bilinen hatalar
+
+H-1, H-2 (belge kısmı) ve H-3 `claude/belge-duzeltmeleri` dalında düzeltildi; birleştirilene kadar `main`'de ve yayında duruyor.
 
 | No | Hata | Etki | Görev |
 |---|---|---|---|
@@ -46,5 +48,6 @@ Son güncelleme: 2026-12-24 (Claude). Kurallar: `AGENTS.md`, görevler: `TASKS.m
 
 | Tarih | Araç | Değişiklik |
 |---|---|---|
+| 2026-12-24 | Claude | README ve teknik raporda kapanma karşılaştırması, simüle edilmemiş iddia ve kaynakça düzeltildi (dalda, birleştirme bekliyor) |
 | 2026-12-24 | Claude | Ortak çalışma altyapısı `main`'e birleştirildi |
 | 2026-12-23 | Claude | Zeytinburnu uygulaması, yeni enkaz modeli, canlı panel bağlantısı, README görselleri |

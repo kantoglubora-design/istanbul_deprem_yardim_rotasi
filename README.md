@@ -58,7 +58,7 @@ Deprem sonrası "en kısa yol" her zaman "kullanılabilir yol" değildir: dar so
   - Önceki sürümdeki yol sınıfı tablosu (ara sokak 0.50, ana yol 0.08) karşılaştırma için `DEPREM_ENKAZ_MODELI=sinif` ile çalışır. Yeni model ortalamada ona yakın sonuç veriyor (Kadıköy'de ortalama kapanma olasılığı 0.043 → 0.039), ama artık sokak genişliğine ve mahallenin bina yüksekliğine bağlı.
 - *Yapı*: köprü/viyadük %5, tünel %2
 - *Zemin*:
-  - ilçenin İBB sıvılaşma haritası varsa (Zeytinburnu): AL/BL hücresindeki yol için `P(sıvılaşma | sınıf) × P(ağır hasar | yanal yayılma)`. Yanal yayılma İBB raporundan (AL ort. 0.75 m, BL ort. 0.40 m), yol hasarı Hazus kalıcı zemin deformasyonu eğrileriyle (ağır/tam hasar medyanı ana yol 60 in = 1.52 m, kent içi yol 24 in = 0.61 m, β 0.7; [Hazus Earthquake Model Technical Manual](https://www.fema.gov/sites/default/files/documents/fema_hazus-earthquake-model-technical-manual-6-1.pdf), değerler [Geosciences 2024, 14(11):312](https://doi.org/10.3390/geosciences14110312) ile teyit);
+  - ilçenin İBB sıvılaşma haritası varsa (Zeytinburnu): AL/BL hücresindeki yol için `P(sıvılaşma | sınıf) × P(ağır hasar | yanal yayılma)`. Yanal yayılma İBB raporundan (AL ort. 0.75 m, BL ort. 0.40 m), yol hasarı Hazus kalıcı zemin deformasyonu eğrileriyle (ağır/tam hasar medyanı ana yol 60 in = 1.52 m, kent içi yol 24 in = 0.61 m, β 0.7; [Hazus Earthquake Model Technical Manual](https://www.fema.gov/sites/default/files/documents/fema_hazus-earthquake-model-technical-manual-6-1.pdf), medyanlar [Petala & Klimis 2024](https://doi.org/10.3390/geosciences14110312) Tablo 3'teki Hazus hasar eşikleriyle uyumlu);
   - yoksa (Kadıköy): İBB boru hasarı yoğunluğu (dolaylı gösterge).
 - İBB **1. derece acil ulaşım yolu** ise enkaz ve yapı payı ×0.5 (park yasağı, öncelikli temizleme); sıvılaşma ve tsunami payına uygulanmaz.
 - *Ana arter tıkanması* (senaryo): ilk saatlerde sivil trafik ana yolları tıkadığında (Kobe 1995, Kahramanmaraş 2023) otoyol/birincil/ikincil yolların hızı `ANA_YOL_TIKANMA_CARPANI` ile çarpılır. Temel senaryoda 1 (giriş kısıtlaması uygulanmış), duyarlılık analizinde 0.4.
@@ -295,7 +295,8 @@ Aşağıdaki sonuçlar parametrelerin **orta** değerleriyle elde edildi (`data/
 ![Toplanma alanlarına itfaiye erişim süresi](docs/img/sonuc_toplanma_erisim.png)
 
 - **Kadıköy'ün en riskli mahalleleri**: Fikirtepe, Zühtüpaşa, Dumlupınar, Hasanpaşa, Eğitim. İstanbul genelinde ilçe orta sıralarda (mahalleler 959 içinde 191.–554.). Bu sıralama risk ağırlıklarına duyarlı değil (aşağıda).
-- Senaryo başına yol parçalarının ortalama **%3.0'ı** kapanıyor; kapanma olasılığı %30'u aşan 24 parça var (çoğu Kadıköy merkezinin dar ve yüksek binalı sokakları).
+- İlçe içindeki yol parçalarının ortalama kapanma olasılığı **%3.9**; analiz edilen tüm ağda (ilçe + 4.5 km) senaryo başına parçaların ortalama **%3.0'ı** kapanıyor.
+- Kapanma olasılığı %30'u aşan 24 parçanın yalnızca 2'si Kadıköy'de: Bahçem Sokağı (Dumlupınar) ve Yıldız Rona Sokağı (Zühtüpaşa); diğerleri komşu ilçelerde. İlçe içinde %20'yi aşan 9 parça Zühtüpaşa, Rasimpaşa, Dumlupınar ve Hasanpaşa'da.
 - Sık sokak ağı sayesinde **138 doğrulanmış toplanma alanının tamamına** itfaiye kötü durumda bile 10 dk içinde ulaşabiliyor. Toplanma alanlarına ortalama ulaşım ~4 dk, en kötü %5 senaryoda en kötü alan ~9 dk.
 - **23 Nisan Parkı (Zühtüpaşa)** en kırılgan alan: senaryoların %1.2'sinde araçla 100 m içine ulaşılamıyor (iki erişim sokağının ikisi de dar ve yüksek riskli). Örnek rota simülasyonunda (tek hedef noktası) bu oran %8.2.
 - **Bostancı ve Kozyatağı** en uzak bölgeler (normal koşulda ~7 dk). Komşu ilçe istasyonları ağa eklendiğinde de değişmedi: bu bölgeye en yakın istasyon hâlâ Erenköy.
@@ -548,7 +549,7 @@ Bulgular:
 
 ![Zeytinburnu toplanma alanlarına itfaiye erişim süresi](docs/img/zeytinburnu_sonuc_toplanma_erisim.png)
 
-- İlçedeki yol parçalarının ortalama kapanma olasılığı **%7.3** (Kadıköy %3.0). Yüksek hasar oranı dar sokaklarla birleşince kapanmalar Kadıköy'ün yaklaşık 2.5 katı.
+- İlçe içindeki yol parçalarının ortalama kapanma olasılığı **%7.3** (Kadıköy %3.9). Yüksek hasar oranı dar sokaklarla birleşince bu olasılık Kadıköy'ün yaklaşık 1.9 katı.
 - Toplanma alanları: belediyenin listesindeki 33 alanın 20'si konumlandırıldı, **17'si doğrulandı**. Doğrulanmış alanların **tamamına** itfaiye kötü durumda bile ≥%90 olasılıkla 10 dk içinde ulaşıyor. Ortalama kötü durum (p90) 3.3 dk, en kötü alan 6.0 dk.
 - Mahallelere itfaiye medyan süresi 1.3–4.8 dk. En uzak mahalleler **Merkezefendi** (4.8 dk) ve **Seyitnizam** (4.4 dk). Kıyıdaki Kazlıçeşme'de ≤10 dk olasılığı %97.
 
@@ -651,7 +652,7 @@ Yöntem Kadıköy'le aynı. Dağıtım simülasyonunun 2.000 tekrarı süreyi k�
 | Ölçü | Kadıköy | Zeytinburnu |
 |---|---|---|
 | Bina sayısı / çok ağır hasarlı (İBB) | 25.210 / 208 (%0.8) | 16.000 / 510 (%3.2) |
-| İlçe içi ortalama yol kapanma olasılığı | %3.0 | %7.3 |
+| İlçe içi ortalama yol kapanma olasılığı | %3.9 | %7.3 |
 | Zemin etkisi | boru hasarı (dolaylı) | İBB sıvılaşma haritası (BL ağırlıklı) |
 | Doğrulanmış toplanma alanı / ≤10 dk (≥%90) | 138 / %100 | 17 / %100 |
 | Toplanma alanlarına kötü durum (p90) ortalaması | 4.3 dk | 3.3 dk |
@@ -664,8 +665,8 @@ Yöntem Kadıköy'le aynı. Dağıtım simülasyonunun 2.000 tekrarı süreyi k�
 | LSY tsunamisinde beklenen yıkılma (orta) | 163 | 17 |
 | LSY tsunamisinde 72 saatlik sonuç | %84 → %47 | %12 → %12 |
 
-- **Yol erişimi iki ilçede de dakikalar ölçeğinde iyi**; Zeytinburnu'nda kapanmalar 2.5 kat fazla ama ilçe küçük ve istasyon merkezde. Zeytinburnu'nun ağı ise hedefli kapanmalara karşı daha kırılgan.
-- **Asıl fark kapasitede.** Zeytinburnu'nda 2.5 kat fazla çok ağır hasarlı bina, üçte bir ekiple karşılanıyor. Kadıköy'de izinli personelin hızlı çağrılması sorunu büyük ölçüde çözüyordu; Zeytinburnu'nda dış yardım ve belediye ekibi birlikte bile çok ağır hasarlıların dörtte üçüne 72 saatte ulaşılamıyor.
+- **Yol erişimi iki ilçede de dakikalar ölçeğinde iyi**; Zeytinburnu'nda ortalama kapanma olasılığı Kadıköy'ün 1.9 katı ama ilçe küçük ve istasyon merkezde. Zeytinburnu'nun ağı ise hedefli kapanmalara karşı daha kırılgan.
+- **Asıl fark kapasitede.** Zeytinburnu'nda 2.5 kat fazla çok ağır hasarlı bina, üçte bir ekiple karşılanıyor. Kadıköy'de izinli personelin hızlı çağrılması sorunu büyük ölçüde çözüyordu; Zeytinburnu'nda ise dış yardım ya da belediye ekibi eklendiğinde bile (en iyi senaryo: deniz yoluyla 10 dış ekip, %26) çok ağır hasarlıların yaklaşık dörtte üçüne 72 saatte ulaşılamıyor. İkisinin birlikte etkisi simüle edilmedi.
 - **Tsunami Kadıköy'ün sorunu, Zeytinburnu'nun değil**: Kadıköy'de heyelan tsunamisi sonucu yarıya indiriyor; Zeytinburnu'nda etki deprem hasarının yanında küçük.
 - **Politika çıkarımı**: Zeytinburnu için en değerli adım ekip sayısını artırmak (belediye ekibinin büyütülmesi, ikinci istasyon, deniz yoluyla erken takviye planı) ve mahalle ölçeğinde gönüllü kurtarma kapasitesi. Kadıköy için öncelik doğu Kadıköy (Bostancı, Kozyatağı) ve tsunamiye hazırlık.
 

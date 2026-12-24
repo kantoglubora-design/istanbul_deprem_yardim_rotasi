@@ -85,7 +85,7 @@ Model tek seferde tasarlanmadı; her aşamada bir önceki sürümün zayıflığ
 | 19. Belediye ekibi senaryosu | Zeytinburnu Belediyesi arama kurtarma ekibi (ZAK) ayrı kapasite senaryosu | Zeytinburnu'nda itfaiye kapasitesinin çok yetersiz çıkması; yerel kaynakların değerini ölçmek |
 | 20. Tsunami yol düzeltmesi ve Fikirtepe doğrulaması | Taşkındaki yol uzunluğu yalnızca taşkın içindeki kısımla ölçülüyor; Byun ve D'Ayala (2022) Fikirtepe çalışmasıyla karşılaştırma | Uzun yol parçaları tamamen sayılıyordu (Kadıköy'de 22–34 km yerine 12–19 km); Kadıköy'e özgü bağımsız bir çalışmayla kıyas |
 
-Bu sürecin önemli bir dersi şudur: **modelin en çok değişen kısmı yol modeli değil, kapasite ve kurtarma varsayımları oldu.** Literatürle yapılan iki düzeltme (cephe aralığı ve çalışma saati) yol kapanmalarını azaltırken kapasite sonuçlarını kötüleştirdi ve ana bulguyu güçlendirdi. Enkaz yayılma modeli de Kadıköy'de kapanmaları biraz azalttı (ortalama %3,5 → %3,0) ama saatlik dağıtım sonuçlarını değiştirmedi.
+Bu sürecin önemli bir dersi şudur: **modelin en çok değişen kısmı yol modeli değil, kapasite ve kurtarma varsayımları oldu.** Literatürle yapılan iki düzeltme (cephe aralığı ve çalışma saati) yol kapanmalarını azaltırken kapasite sonuçlarını kötüleştirdi ve ana bulguyu güçlendirdi. Enkaz yayılma modeli de Kadıköy'de kapanmaları biraz azalttı (tüm ağda ortalama %3,5 → %3,0) ama saatlik dağıtım sonuçlarını değiştirmedi.
 
 ---
 
@@ -184,7 +184,7 @@ Model ortalamada eski tabloya yakın (Kadıköy'de ara sokak 0,42 / eski 0,50; a
 
 **Neden kenarlar arası bağımsızlık?** En basit ve şeffaf varsayım budur. Gerçekte hasar mekânsal olarak ilişkilidir (Jayaram ve Baker 2009). Bu yüzden bağımsızlık varsayımı doğrulama aşamasında açıkça sınandı: mahalle bazında kümelenmiş hasar senaryosu ortalamayı değiştirmedi ama ulaşılamama olasılığını 6 kat artırdı (bölüm 7).
 
-**Sonuç:** Kadıköy'de senaryo başına yol parçalarının ortalama %3,0'ı kapanıyor; kapanma olasılığı %30'u aşan 24 parça var ve çoğu Kadıköy merkezinin dar ve yüksek binalı sokakları. Zeytinburnu'nda ilçe içi ortalama kapanma olasılığı %7,3 (bölüm 9).
+**Sonuç:** İlçe içindeki yol parçalarının ortalama kapanma olasılığı Kadıköy'de %3,9, Zeytinburnu'nda %7,3 (bölüm 9). Analiz edilen tüm ağda (ilçe + 4,5 km) bu değerler %3,0 ve %9,1. Kadıköy ağında kapanma olasılığı %30'u aşan 24 parçanın yalnızca 2'si ilçe içinde: Bahçem Sokağı (Dumlupınar) ve Yıldız Rona Sokağı (Zühtüpaşa); diğerleri komşu ilçelerde. İlçe içinde %20'yi aşan 9 parça Zühtüpaşa, Rasimpaşa, Dumlupınar ve Hasanpaşa'da.
 
 ### 4.4 Monte Carlo erişilebilirlik
 
@@ -301,7 +301,7 @@ Toplam 37 model parametresi. Ayrıca 4 doğrulama test parametresi var (normal k
 | İzinli personel katılımı | — | **×2** (1,5–3) | Japonya 2011: bir belediyenin itfaiye personelinin %83'ü depremden etkilendi; personelin kendi aile ve konut sorunları katılımı azaltır |
 | Dış takviye zamanı | — | **24 saat** (12–48) | INSARAG 2023 Türkiye: ekipler saatler içinde mobilize oldu, bölgeye varış 1–2 gün |
 | Enkaz yol kapatma | Yol sınıfı tablosu (varsayım) | **Yayılma modeli**: r ~ log-normal (medyan 0,72), ön cephe payı 0,55 | Korkmazyürek vd. 2025: Elbistan 2023, 176 yıkılmış binada ön cephe enkaz mesafesi |
-| Sıvılaşmada yol hasarı | — (boru hasarı vekili) | Hazus kalıcı zemin deformasyonu eğrileri; yanal yayılma İBB raporundan | Hazus Teknik Kılavuzu; değerler Geosciences 2024, 14(11):312 ile teyit; İBB/OYO 2007 Tablo 8.4.4.1 |
+| Sıvılaşmada yol hasarı | — (boru hasarı vekili) | Hazus kalıcı zemin deformasyonu eğrileri; yanal yayılma İBB raporundan | Hazus Teknik Kılavuzu; medyanlar Petala ve Klimis (2024) Tablo 3'teki Hazus hasar eşikleriyle uyumlu; İBB/OYO 2007 Tablo 8.4.4.1 |
 | Tsunami yol kırılganlığı | — | log-normal, medyan 1 m | Williams vd. 2020 |
 | Tsunami bina kırılganlığı | — | log-normal, üç düzey | Biçim Suppasri vd. 2013; değerler varsayım |
 
@@ -499,14 +499,14 @@ Rapordaki sıvılaşma tehlike haritası (250 m grid; AL: PL > 15, BL: 5 ≤ PL 
 
 **Bulgu:** Zeytinburnu'nun içinde AL hücresi neredeyse yok (tek yol parçası); ~150 yol parçası (~9 km) BL hücresinde. Yoğun AL şeridi doğudaki Fatih kıyısında (Yedikule–Samatya). Basında yer alan "Zeytinburnu'nun büyük kısmı sıvılaşabilir" ifadesi İBB'nin grid haritasıyla desteklenmiyor. BL'deki yollarda sıvılaşma kaynaklı kapanma olasılığı ortalama %5 (en fazla %10), AL parçasında %30.
 
-**Yol hasarına geçiş:** Yanal yayılma raporun Tablo 8.4.4.1'inden (AL 0,30–1,19 m, ort. 0,75; BL 0,29–0,46 m, ort. 0,40; oturma 2–10 cm). Hazus kalıcı zemin deformasyonu eğrilerinin ağır/tam hasar medyanları (ana yol 60 in = 1,52 m, kent içi yol 24 in = 0,61 m; β 0,7) Hazus 5.1 kılavuzunun bir kopyasından alındı ve Geosciences 2024, 14(11):312 ile teyit edildi.
+**Yol hasarına geçiş:** Yanal yayılma raporun Tablo 8.4.4.1'inden (AL 0,30–1,19 m, ort. 0,75; BL 0,29–0,46 m, ort. 0,40; oturma 2–10 cm). Hazus kalıcı zemin deformasyonu eğrilerinin ağır/tam hasar medyanları (ana yol 60 in = 1,52 m, kent içi yol 24 in = 0,61 m; β 0,7) Hazus 5.1 kılavuzunun bir kopyasından alındı. Medyanlar Petala ve Klimis (2024) Tablo 3'teki Hazus hasar eşikleriyle (ana yol 1,50 m, kent içi yol 0,60 m) uyumlu; β değeri ikinci bir kaynaktan teyit edilmedi.
 
 ### 9.4 Erişilebilirlik ve kapasite
 
 ![Zeytinburnu mahalle özeti](docs/img/zeytinburnu_sonuc_mahalle_ozeti.png)
 
 - **Hasar düzeyi:** 510 çok ağır ve 1.025 ağır hasarlı bina; 16.000 binanın %3,2'si çok ağır hasarlı (Kadıköy %0,8). Tahmini can kaybı 668 (Kadıköy 190). En riskli mahalleler Çırpıcı, Telsiz, Nuripaşa, Veliefendi, Gökalp.
-- **Yollar:** ilçe içi ortalama kapanma olasılığı %7,3 (Kadıköy %3,0).
+- **Yollar:** ilçe içi ortalama kapanma olasılığı %7,3 (Kadıköy %3,9; 1,9 kat).
 - **Toplanma alanları:** 17 doğrulanmış alanın tamamına itfaiye kötü durumda bile ≥%90 olasılıkla 10 dk içinde ulaşıyor; p90 ortalaması 3,3 dk, en kötü alan 6,0 dk. Mahallelere itfaiye medyan süresi 1,3–4,8 dk.
 - **Kapasite:** ilçede tek istasyon var. Zeytinburnu İtfaiyesi (müfreze, tahmini 2,5 ekip) 13 mahallenin 11'ine bakıyor; sorumluluk bölgesinde ~757 kurtarma gerektiren bina. Hepsine bir kez ulaşmak ~2.400 saat (~100 gün), 72 saatte %3.
 
@@ -545,7 +545,7 @@ Rapordaki sıvılaşma tehlike haritası (250 m grid; AL: PL > 15, BL: 5 ≤ PL 
 | Ölçü | Kadıköy | Zeytinburnu |
 |---|---|---|
 | Çok ağır hasarlı bina (oran) | 208 (%0,8) | 510 (%3,2) |
-| İlçe içi ortalama yol kapanma olasılığı | %3,0 | %7,3 |
+| İlçe içi ortalama yol kapanma olasılığı | %3,9 | %7,3 |
 | Toplanma alanlarına p90 ortalaması | 4,3 dk | 3,3 dk |
 | Kritik yollar kapanınca ulaşılamayan alan | %0 | %5,9 |
 | İlçedeki istasyon (tahmini ekip) | 2 (~7,6) | 1 (2,5) |
@@ -554,7 +554,7 @@ Rapordaki sıvılaşma tehlike haritası (250 m grid; AL: PL > 15, BL: 5 ≤ PL 
 | + belediye ekibi | – | %24 |
 | LSY tsunamisinde 72 saatlik sonuç | %84 → %47 | %12 → %12 |
 
-**Sonuç:** İki ilçede de yol erişimi dakikalar ölçeğinde iyi; asıl fark kapasitede. Zeytinburnu'nda 2,5 kat fazla çok ağır hasarlı bina üçte bir ekiple karşılanıyor ve dış yardımla belediye ekibi birlikte bile açığı kapatmıyor. Zeytinburnu için en değerli adımlar ekip sayısını artırmak (belediye ekibinin büyütülmesi, ikinci istasyon, deniz yoluyla erken takviye planı) ve mahalle ölçeğinde gönüllü kurtarma kapasitesi; Kadıköy için doğu Kadıköy ve tsunamiye hazırlık.
+**Sonuç:** İki ilçede de yol erişimi dakikalar ölçeğinde iyi; asıl fark kapasitede. Zeytinburnu'nda 2,5 kat fazla çok ağır hasarlı bina üçte bir ekiple karşılanıyor; dış yardım da belediye ekibi de tek başına açığı kapatmıyor (en iyi senaryo: deniz yoluyla 10 dış ekip, %26). İkisinin birlikte etkisi simüle edilmedi. Zeytinburnu için en değerli adımlar ekip sayısını artırmak (belediye ekibinin büyütülmesi, ikinci istasyon, deniz yoluyla erken takviye planı) ve mahalle ölçeğinde gönüllü kurtarma kapasitesi; Kadıköy için doğu Kadıköy ve tsunamiye hazırlık.
 
 ---
 
@@ -635,9 +635,9 @@ Diğer adımlar:
 - Awan vd. (2024). 2023 Kahramanmaraş depremlerinde acil durum rotalarının değişimi. *International Journal of Disaster Risk Reduction.*
 - Bakioğlu, G. ve Karaman, H. (2018). HAZTURK ile İstanbul deprem sonrası trafik değerlendirmesi. *International Journal of Disaster Risk Reduction.*
 - FEMA HAZUS köprü kırılganlık çerçevesi.
-- Korkmazyürek, M., Kahraman, S. ve Polat, Ö. (2025). 2023 Kahramanmaraş depremlerinde Elbistan'da yıkılan binaların enkaz yayılımı ve yol kapanması. *Sustainability*, 17(3), 1254.
+- Korkmazyürek, B., Kahraman, S. ve Polat, E. (2025). Earthquake-Resilient Housing Setback Distances and Open Road Networks for Sustainable Urbanization: A Case Study in Elbistan (Türkiye). *Sustainability*, 17(3), 1254. https://doi.org/10.3390/su17031254
 - Byun, J.-E. ve D'Ayala, D. (2022). Urban seismic resilience mapping: a transportation network in Istanbul, Turkey. *Scientific Reports*, 12, 8188.
-- Geosciences (2024). 14(11), 312 — Hazus kalıcı zemin deformasyonu yol kırılganlık parametreleri.
+- Petala, E. ve Klimis, N. (2024). Fragility of Highway Embankments Exposed to Permanent Deformations Due to Underlying Fault Rupture. *Geosciences*, 14(11), 312. https://doi.org/10.3390/geosciences14110312 (Hazus yol hasar eşikleri, Tablo 3).
 
 **Kurtarma, kapasite ve deniz**
 - Macintyre, A. G. vd. (2006). Rescue time and survival in earthquakes. *Prehospital and Disaster Medicine.*

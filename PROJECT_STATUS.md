@@ -26,14 +26,14 @@ Son güncelleme: 2026-12-24 (Codex). Kurallar: `AGENTS.md`, görevler: `TASKS.md
 | İndirilen tüm ağda ortalama kapanma olasılığı | %3,0 | %9,1 |
 | Analizdeki doğrulanmış toplanma alanı | 138 | 17 |
 
-## Bilinen hatalar ve düzeltmeler
+## Bilinen hatalar
 
 | No | Hata | Etki | Görev |
 |---|---|---|---|
 | H-1 | Belgelerde "ilçe içi kapanma" için Kadıköy'ün tüm ağ değeri (%3,0) Zeytinburnu'nun ilçe içi değeriyle (%7,3) karşılaştırılmış | Fark 2,5 kat yazıyor, doğrusu 1,9 kat | C-02 |
 | H-2 | Belgeler dış yardım ile belediye ekibinin birlikte etkisi hakkında sonuç yazıyor; bu birleşim hiç simüle edilmedi | Dayanaksız iddia | C-03, X-03 |
 | H-3 | Teknik rapor kaynakçasında Korkmazyürek vd. (2025) için yazar adlarının baş harfleri ve başlık yanlış. Doğrusu: Burak Korkmazyürek, Sümeyye Kahraman, Erkan Polat, "Earthquake-Resilient Housing Setback Distances and Open Road Networks for Sustainable Urbanization: A Case Study in Elbistan (Türkiye)". Geosciences 14(11):312 künyesinde yazar ve başlık eksik: Petala ve Klimis, "Fragility of Highway Embankments Exposed to Permanent Deformations Due to Underlying Fault Rupture" | Hatalı künye (DOI'ler doğru) | C-04 |
-| H-4 | X-02 dalında düzeltildi. Zeytinburnu’nda 2.000 tekrarın 1.919’unda medyan 240 saat içinde gözlenemedi. Önceki 230 saat yalnızca kalan 81 tekrara dayanıyordu. | Yerel Monte Carlo ekranında > 240 saat doğrulandı. 72 saatlik ortalama %11,9 olarak kaldı. | X-02, C-05 |
+| H-4 | X-02 dalında medyan, güven aralığı, en kötü %5 süre hesabı ve grafik düzeltildi. Zeytinburnu’nda 2.000 tekrarın 1.919’unda medyan 240 saat içinde gözlenemedi. Önceki 230 saat yalnızca kalan 81 tekrara dayanıyordu. | Yerel Monte Carlo ekranında > 240 saat doğrulandı. 72 saatlik ortalama %11,9 olarak kaldı. | X-02, C-05 |
 
 ## Dikkat edilecekler
 
@@ -46,6 +46,5 @@ Son güncelleme: 2026-12-24 (Codex). Kurallar: `AGENTS.md`, görevler: `TASKS.md
 
 | Tarih | Araç | Değişiklik |
 |---|---|---|
-| 2026-12-24 | Codex | X-02 dalında kayıtlı tekrarlarla medyan, %95 güven aralığı ve en kötü %5 süre hesabı düzeltildi. Zeytinburnu tablosu ve grafiği yenilendi. |
 | 2026-12-24 | Claude | Ortak çalışma altyapısı `main`'e birleştirildi |
 | 2026-12-23 | Claude | Zeytinburnu uygulaması, yeni enkaz modeli, canlı panel bağlantısı, README görselleri |

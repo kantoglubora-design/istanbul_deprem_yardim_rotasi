@@ -7,6 +7,7 @@ Son güncelleme: 2026-12-24 (Codex). Kurallar: `AGENTS.md`, görevler: `TASKS.md
 - 03–10 analizleri iki ilçe için de çalıştırıldı (2026-12-22/23). README, teknik rapor ve PDF yayında.
 - Panel yayında: https://istanbul-deprem.streamlit.app/ (`main` dalından güncellenir).
 - X-02 için medyan ve grafik testleri eklendi. Çalıştırmak için `python -m unittest discover -s tests` kullanın. Genel test altyapısı X-01 kapsamında.
+- X-02 Claude tarafından incelendi. Kodun geri kalanı bağımsız olarak incelenmedi (X-05).
 
 ## Ana sonuçlar
 
@@ -28,14 +29,14 @@ Son güncelleme: 2026-12-24 (Codex). Kurallar: `AGENTS.md`, görevler: `TASKS.md
 
 ## Bilinen hatalar
 
-H-1, H-2 (belge kısmı) ve H-3 düzeltildi ve `main`'e alındı (2026-12-24). H-2'nin simülasyon kısmı X-03'te açık.
+H-1, H-2 (belge kısmı), H-3 ve H-4 düzeltildi ve `main`'e alındı (2026-12-24). H-2'nin simülasyon kısmı X-03'te açık.
 
 | No | Hata | Etki | Görev |
 |---|---|---|---|
 | H-1 | Belgelerde "ilçe içi kapanma" için Kadıköy'ün tüm ağ değeri (%3,0) Zeytinburnu'nun ilçe içi değeriyle (%7,3) karşılaştırılmış | Fark 2,5 kat yazıyor, doğrusu 1,9 kat | C-02 |
 | H-2 | Belgeler dış yardım ile belediye ekibinin birlikte etkisi hakkında sonuç yazıyor; bu birleşim hiç simüle edilmedi | Dayanaksız iddia | C-03, X-03 |
 | H-3 | Teknik rapor kaynakçasında Korkmazyürek vd. (2025) için yazar adlarının baş harfleri ve başlık yanlış. Doğrusu: Burak Korkmazyürek, Sümeyye Kahraman, Erkan Polat, "Earthquake-Resilient Housing Setback Distances and Open Road Networks for Sustainable Urbanization: A Case Study in Elbistan (Türkiye)". Geosciences 14(11):312 künyesinde yazar ve başlık eksik: Petala ve Klimis, "Fragility of Highway Embankments Exposed to Permanent Deformations Due to Underlying Fault Rupture" | Hatalı künye (DOI'ler doğru) | C-04 |
-| H-4 | X-02 dalında medyan, güven aralığı, en kötü %5 süre hesabı ve grafik düzeltildi. Zeytinburnu’nda 2.000 tekrarın 1.919’unda medyan 240 saat içinde gözlenemedi. Önceki 230 saat yalnızca kalan 81 tekrara dayanıyordu. | Yerel Monte Carlo ekranında > 240 saat doğrulandı. 72 saatlik ortalama %11,9 olarak kaldı. | X-02, C-05 |
+| H-4 | X-02 ile medyan, güven aralığı, en kötü %5 süre hesabı ve grafik düzeltildi. Zeytinburnu’nda 2.000 tekrarın 1.919’unda medyan 240 saat içinde gözlenemedi. Önceki 230 saat yalnızca kalan 81 tekrara dayanıyordu. | Yerel Monte Carlo ekranında > 240 saat doğrulandı. 72 saatlik ortalama %11,9 olarak kaldı. | X-02, C-05 |
 
 ## Dikkat edilecekler
 
@@ -48,6 +49,7 @@ H-1, H-2 (belge kısmı) ve H-3 düzeltildi ve `main`'e alındı (2026-12-24). H
 
 | Tarih | Araç | Değişiklik |
 |---|---|---|
+| 2026-12-24 | Codex | Monte Carlo medyanı 240 saati aşan tekrarları da sayıyor (X-02); Zeytinburnu panelde "> 240 saat" gösteriyor |
 | 2026-12-24 | Claude | README ve teknik raporda kapanma karşılaştırması, simüle edilmemiş iddia ve kaynakça düzeltildi, `main`'e birleştirildi |
 | 2026-12-24 | Claude | Ortak çalışma altyapısı `main`'e birleştirildi |
 | 2026-12-23 | Claude | Zeytinburnu uygulaması, yeni enkaz modeli, canlı panel bağlantısı, README görselleri |

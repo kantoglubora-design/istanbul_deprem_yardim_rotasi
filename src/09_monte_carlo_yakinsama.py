@@ -15,7 +15,7 @@ gercekte ne kadar oynadigini gosterir (ampirik hata; GA ile karsilastirilir).
 
 Bolum A - 03 rota erisilebilirligi (dogrulanmis toplanma alanlari; itfaiye
           ve en yakin hastane). Senaryo = yol kapanmalarinin bir cekilisi.
-Bolum B - 05 dagitim simulasyonu (Kadikoy; izinli personel + en agir
+Bolum B - 05 dagitim simulasyonu (hedef ilce, izinli personel + en agir
           hasarli once). Tekrar = kapanmalar + coken binalar + ekipler.
 
 Raporlanan olcumler (her N icin)
@@ -27,10 +27,12 @@ Bolum A (sure: dakika, araclarin ulasabildigi alan-senaryo ciftleri uzerinden):
   en kotu %5 senaryo: VaR95 (senaryo ortalamasinin 95. yuzdeligi) ve
                       CVaR95 (en kotu %5 senaryonun ortalamasi) + %95 GA
   alan bazinda p90 kararliligi        (N'deki p90 ile 5.000'deki p90 farki)
-Bolum B (Kadikoy, cok agir hasarli binalar):
+Bolum B (hedef ilce, cok agir hasarli binalar):
   72 saatte ilk ekibin ulastigi pay: ortalama + %95 GA, medyan + %95 GA,
   en kotu %5 tekrar (5. yuzdelik ve en kotu %5'in ortalamasi) + %95 GA
-  ilk ulasma suresi: ortalama ve medyan (saat) + %95 GA
+  ilk ulasma ortalamasi yalnizca ulasilan binalari kapsar.
+  Tekrar medyanlarinin medyani ve %95 GA, simulasyon ufkunda
+  gozlenemeyen sureleri (+inf) de icerir.
   ulasilamama olasiligi
 
 Ciktilar (data/processed/monte_carlo/):
@@ -103,13 +105,18 @@ def wilson(k, n):
     return p, max(0.0, merkez - yari), min(1.0, merkez + yari)
 
 
-def bootstrap_ga(x, fonk, rng, b=BOOTSTRAP):
+def bootstrap_ga(x, fonk, rng, b=BOOTSTRAP, *, sonsuzlari_koru=False):
     x = np.asarray(x, float)
-    x = x[np.isfinite(x)]
+    x = x[~np.isnan(x) if sonsuzlari_koru else np.isfinite(x)]
+    if not len(x):
+        return np.nan, np.nan, np.nan
     deger = fonk(x)
     idx = rng.integers(0, len(x), size=(b, len(x)))
     orn = np.array([fonk(x[i]) for i in idx])
-    lo, hi = np.percentile(orn, [100 * (1 - GUVEN) / 2, 100 * (1 + GUVEN) / 2])
+    # Sonsuz süreler arasında doğrusal ara değer almak NaN üretir.
+    yontem = "inverted_cdf" if np.isposinf(orn).any() else "linear"
+    lo, hi = np.percentile(orn, [100 * (1 - GUVEN) / 2, 100 * (1 + GUVEN) / 2],
+                           method=yontem)
     return deger, lo, hi
 
 
@@ -119,6 +126,10 @@ def var(x, q):
 
 def cvar_ust(x, q=95):
     """En kotu (%100-q) kuyrugun ortalamasi (buyuk = kotu)."""
+    if not len(x):
+        return np.nan
+    if np.isposinf(x).any():
+        return np.inf
     esik = np.percentile(x, q)
     return x[x >= esik].mean()
 
@@ -298,10 +309,12 @@ def bolum_b_olcumler(d, N, rng):
         bootstrap_ga(c, cvar_alt, rng)
     m = x["cok_agir_ort_saat"].to_numpy()
     o["ilk_ulasma_ort_saat"], o["ilk_ulasma_ort_ga_alt"], o["ilk_ulasma_ort_ga_ust"] = ort_ga(m)
-    md = x["cok_agir_medyan_saat"].to_numpy()
+    # Olay olmayan tekrarın medyanı tanımsızdır. Hedefe ulaşılamayan
+    # tekrarın medyanı ise +inf olup en kötü %5 içinde de kalmalıdır.
+    md = x["cok_agir_medyan_saat"].dropna().to_numpy()
     o["ilk_ulasma_medyan_saat"], o["ilk_ulasma_med_ga_alt"], o["ilk_ulasma_med_ga_ust"] = \
-        bootstrap_ga(md, np.median, rng)
-    o["en_kotu5_medyan_ulasma_saat"] = cvar_ust(md[np.isfinite(md)])
+        bootstrap_ga(md, np.median, rng, sonsuzlari_koru=True)
+    o["en_kotu5_medyan_ulasma_saat"] = cvar_ust(md)
     toplam_olay = x["olay_cok_agir"].sum()
     ulasilamaz = (x["cok_agir_ulasilamaz"] * x["olay_cok_agir"]).sum()
     o["ulasilamaz_p"], o["ulasilamaz_ga_alt"], o["ulasilamaz_ga_ust"] = wilson(
@@ -319,7 +332,7 @@ def bolum_b_rapor():
     def hizli(parca):
         c = parca["cok_agir_72s"].to_numpy()
         return {"cok_agir_72s_ort": c.mean(), "en_kotu5_ort": cvar_alt(c),
-                "ilk_ulasma_medyan_saat": float(np.median(parca["cok_agir_medyan_saat"]))}
+                "ilk_ulasma_medyan_saat": float(parca["cok_agir_medyan_saat"].median())}
     g = gruplar(d, hizli, "05")
     g.to_csv(CIKTI / "05_gruplar.csv", index=False, encoding="utf-8-sig")
     return y, g, len(d)
@@ -354,13 +367,24 @@ def ciz(ya, ga, yb, gb):
     fig, eksen = plt.subplots(satir, sutun, figsize=(15, 4.3 * satir))
     eksen = np.atleast_1d(eksen).ravel()
     for ax, (y, g, m, lo, hi, baslik, k) in zip(eksen, paneller):
+        if np.isposinf(y[m]).all():
+            ax.set_title(baslik, fontsize=10)
+            ax.set_xticks([])
+            ax.set_yticks([])
+            ax.text(0.5, 0.5, "Medyan > 240 saat\nTüm örneklem büyüklüklerinde",
+                    ha="center", va="center", transform=ax.transAxes)
+            continue
         ax.fill_between(y["N"], y[lo] * k, y[hi] * k, color="#9ecae1", alpha=0.6,
                         label="%95 güven aralığı (ilk N)")
         ax.plot(y["N"], y[m] * k, "o-", color="#08519c", label="tahmin (ilk N)")
         if g is not None and m in g:
             ax.scatter(g["N"], g[m] * k, s=10, color="#e6550d", alpha=0.5,
                        label="ayrık gruplar (ampirik oynaklık)", zorder=3)
-        ax.axhline(y[m].iloc[-1] * k, color="#555", ls=":", lw=1)
+        if np.isfinite(y[m].iloc[-1]):
+            ax.axhline(y[m].iloc[-1] * k, color="#555", ls=":", lw=1)
+        elif np.isposinf(y[m].iloc[-1]):
+            ax.text(0.98, 0.97, "Son medyan > 240 saat", ha="right", va="top",
+                    transform=ax.transAxes)
         ax.set_xscale("log")
         ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
         ax.set_xticks(y["N"])
@@ -403,6 +427,10 @@ def yazdir_a(y, g, p):
     log(p.round(3).to_string(index=False))
 
 
+def saat_metni(x):
+    return "> 240" if np.isposinf(x) else f"{x:.1f}"
+
+
 def yazdir_b(y, g, n):
     log(f"\n=== B) DAGITIM SIMULASYONU ({n} tekrar; {ILCE}, izinli + en agir once) ===")
     for _, r in y.iterrows():
@@ -411,9 +439,9 @@ def yazdir_b(y, g, n):
             f"medyan %{100 * r['cok_agir_72s_medyan']:.2f} | en kotu %5: p05 "
             f"%{100 * r['en_kotu5_p05']:.2f}, ort %{100 * r['en_kotu5_ort']:.2f} "
             f"[{100 * r['en_kotu5_ort_ga_alt']:.2f}-{100 * r['en_kotu5_ort_ga_ust']:.2f}] | "
-            f"ilk ulasma ort {r['ilk_ulasma_ort_saat']:.1f} sa, medyan "
-            f"{r['ilk_ulasma_medyan_saat']:.1f} [{r['ilk_ulasma_med_ga_alt']:.1f}-"
-            f"{r['ilk_ulasma_med_ga_ust']:.1f}] | ulasilamaz %{100 * r['ulasilamaz_p']:.3f}")
+            f"ulasilanlarda ort {r['ilk_ulasma_ort_saat']:.1f} sa, medyan "
+            f"{saat_metni(r['ilk_ulasma_medyan_saat'])} sa [{saat_metni(r['ilk_ulasma_med_ga_alt'])}, "
+            f"{saat_metni(r['ilk_ulasma_med_ga_ust'])}] | ulasilamaz %{100 * r['ulasilamaz_p']:.3f}")
     if len(g):
         log("  Ayrik gruplar (en dusuk-en yuksek):")
         for N, gg in g.groupby("N"):

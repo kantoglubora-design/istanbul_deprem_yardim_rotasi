@@ -99,6 +99,31 @@ def yuzde(x, ond=0):
 # --------------------------------------------------------------------------
 # Veri yukleme (onbellekli)
 # --------------------------------------------------------------------------
+def veri_imzasi():
+    """Panelin okudugu veri dosyalarinin adi, degisim zamani ve boyutu."""
+    dosyalar = [*PROC.rglob("*.csv"), *PROC.rglob("*.geojson"), *(RAW / "osm").glob("*.graphml")]
+    return hash(tuple(sorted((str(d), i.st_mtime_ns, i.st_size)
+                             for d in dosyalar for i in [d.stat()])))
+
+
+@st.cache_resource
+def onbellek_surumu():
+    return {"imza": None}
+
+
+def onbellegi_tazele():
+    """Onbellek yalnizca dosya adina bakar. Yayindaki panel yeniden baslamadan
+    guncellendigi icin veri degisince onbellegi burada bosaltiriz."""
+    imza = veri_imzasi()
+    if onbellek_surumu()["imza"] != imza:
+        st.cache_data.clear()
+        st.cache_resource.clear()
+        onbellek_surumu()["imza"] = imza
+
+
+onbellegi_tazele()
+
+
 @st.cache_data
 def csv(ad):
     yol = PROC / ad

@@ -29,7 +29,7 @@ Son güncelleme: 2026-12-24 (Codex). Kurallar: `AGENTS.md`, görevler: `TASKS.md
 
 ## Bilinen hatalar
 
-H-1, H-2 (belge kısmı), H-3 ve H-4 düzeltildi ve `main`'e alındı (2026-12-24). H-2'nin simülasyon kısmı X-03'te açık.
+H-1, H-2 (belge kısmı), H-3 ve H-4 düzeltildi ve `main`'e alındı (2026-12-24). H-2'nin simülasyon kısmı X-03'te açık. Canlı panel önbellek yüzünden H-4'ün eski değerini (230 saat) gösteriyor; düzeltmesi `claude/panel-onbellek` dalında (C-05).
 
 | No | Hata | Etki | Görev |
 |---|---|---|---|
@@ -49,7 +49,8 @@ H-1, H-2 (belge kısmı), H-3 ve H-4 düzeltildi ve `main`'e alındı (2026-12-2
 
 | Tarih | Araç | Değişiklik |
 |---|---|---|
-| 2026-12-24 | Codex | Monte Carlo medyanı 240 saati aşan tekrarları da sayıyor (X-02); Zeytinburnu panelde "> 240 saat" gösteriyor |
+| 2026-12-24 | Claude | Panel, veri dosyaları değişince önbelleğini kendiliğinden boşaltıyor (C-05; dalda, birleştirme bekliyor) |
+| 2026-12-24 | Codex | Monte Carlo medyanı 240 saati aşan tekrarları da sayıyor (X-02) |
 | 2026-12-24 | Claude | README ve teknik raporda kapanma karşılaştırması, simüle edilmemiş iddia ve kaynakça düzeltildi, `main`'e birleştirildi |
 | 2026-12-24 | Claude | Ortak çalışma altyapısı `main`'e birleştirildi |
 | 2026-12-23 | Claude | Zeytinburnu uygulaması, yeni enkaz modeli, canlı panel bağlantısı, README görselleri |

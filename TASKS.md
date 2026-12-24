@@ -11,9 +11,9 @@ Kurallar: `AGENTS.md`. Durumlar: `Bekliyor` · `Devam ediyor` · `İncelemede` �
 | No | Görev | Durum | Dal | Bitti sayılması için |
 |---|---|---|---|---|
 | C-01 | Ortak çalışma altyapısı (bu dosyalar) | Tamamlandı | `claude/ortak-calisma-altyapisi` | Beş dosya `main`'de |
-| C-02 | README ve teknik raporda ilçe içi yol kapanma karşılaştırmasını düzelt: Kadıköy %3,0 değil **%3,9**, fark 2,5 değil **1,9 kat** (PROJECT_STATUS, H-1) | İncelemede | `claude/belge-duzeltmeleri` | Tüm geçişler düzeltildi, PDF yenilendi |
-| C-03 | "Dış yardım ve belediye ekibi birlikte bile yetmiyor" ifadesini kaldır ya da X-03 sonucuna bağla (H-2) | İncelemede | `claude/belge-duzeltmeleri` | Belgelerde simüle edilmemiş senaryo iddiası yok |
-| C-04 | Kaynakçayı düzelt: Korkmazyürek vd. adları ve başlığı, Geosciences künyesi (H-3) | İncelemede | `claude/belge-duzeltmeleri` | Künyeler DOI kaydıyla aynı |
+| C-02 | README ve teknik raporda ilçe içi yol kapanma karşılaştırmasını düzelt: Kadıköy %3,0 değil **%3,9**, fark 2,5 değil **1,9 kat** (PROJECT_STATUS, H-1) | Tamamlandı | `claude/belge-duzeltmeleri` | Tüm geçişler düzeltildi, PDF yenilendi |
+| C-03 | "Dış yardım ve belediye ekibi birlikte bile yetmiyor" ifadesini kaldır ya da X-03 sonucuna bağla (H-2) | Tamamlandı | `claude/belge-duzeltmeleri` | Belgelerde simüle edilmemiş senaryo iddiası yok |
+| C-04 | Kaynakçayı düzelt: Korkmazyürek vd. adları ve başlığı, Geosciences künyesi (H-3) | Tamamlandı | `claude/belge-duzeltmeleri` | Künyeler DOI kaydıyla aynı |
 | C-05 | X-02'den sonra panelde Zeytinburnu Monte Carlo medyanını "> 240 saat" göster (H-4) | Engellendi (X-02) | – | Panel ve README tutarlı |
 | C-06 | Belgelerdeki eski depo adresini yenile (README, teknik rapor) | Bekliyor | – | Eski ad geçmiyor |
 | C-07 | Zeytinburnu'nun konumlandırılamayan 13 toplanma alanını tamamla | Bekliyor | – | Alanlar kaynağıyla konumlandırıldı; X-04 için bildirildi |

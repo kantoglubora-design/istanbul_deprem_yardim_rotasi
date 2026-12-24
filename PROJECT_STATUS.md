@@ -28,7 +28,7 @@ Son güncelleme: 2026-12-24 (Claude). Kurallar: `AGENTS.md`, görevler: `TASKS.m
 
 ## Bilinen hatalar
 
-H-1, H-2 (belge kısmı) ve H-3 `claude/belge-duzeltmeleri` dalında düzeltildi; birleştirilene kadar `main`'de ve yayında duruyor.
+H-1, H-2 (belge kısmı) ve H-3 düzeltildi ve `main`'e alındı (2026-12-24). H-2'nin simülasyon kısmı X-03'te açık.
 
 | No | Hata | Etki | Görev |
 |---|---|---|---|
@@ -48,6 +48,6 @@ H-1, H-2 (belge kısmı) ve H-3 `claude/belge-duzeltmeleri` dalında düzeltildi
 
 | Tarih | Araç | Değişiklik |
 |---|---|---|
-| 2026-12-24 | Claude | README ve teknik raporda kapanma karşılaştırması, simüle edilmemiş iddia ve kaynakça düzeltildi (dalda, birleştirme bekliyor) |
+| 2026-12-24 | Claude | README ve teknik raporda kapanma karşılaştırması, simüle edilmemiş iddia ve kaynakça düzeltildi, `main`'e birleştirildi |
 | 2026-12-24 | Claude | Ortak çalışma altyapısı `main`'e birleştirildi |
 | 2026-12-23 | Claude | Zeytinburnu uygulaması, yeni enkaz modeli, canlı panel bağlantısı, README görselleri |

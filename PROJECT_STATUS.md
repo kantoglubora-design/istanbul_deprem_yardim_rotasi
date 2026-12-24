@@ -5,7 +5,7 @@ Son güncelleme: 2026-12-24 (Codex). Kurallar: `AGENTS.md`, görevler: `TASKS.md
 ## Şu anki durum
 
 - 03–10 analizleri iki ilçe için de çalıştırıldı (2026-12-22/23). README, teknik rapor ve PDF yayında.
-- Panel yayında: https://istanbul-deprem.streamlit.app/ (`main` dalından güncellenir).
+- Panel yayında: https://istanbul-deprem.streamlit.app/ (`main` dalından güncellenir). 2026-12-24'te gönderilen değişiklikler siteye kendiliğinden ulaşmadı, share.streamlit.io'dan **Reboot** gerekti. Panel verisi ya da kodu `main`'e girince canlı siteyi kontrol et.
 - X-02 için medyan ve grafik testleri eklendi. Çalıştırmak için `python -m unittest discover -s tests` kullanın. Genel test altyapısı X-01 kapsamında.
 - X-02 Claude tarafından incelendi. Kodun geri kalanı bağımsız olarak incelenmedi (X-05).
 
@@ -29,7 +29,7 @@ Son güncelleme: 2026-12-24 (Codex). Kurallar: `AGENTS.md`, görevler: `TASKS.md
 
 ## Bilinen hatalar
 
-H-1, H-2 (belge kısmı), H-3 ve H-4 düzeltildi ve `main`'e alındı (2026-12-24). H-2'nin simülasyon kısmı X-03'te açık. Canlı panel önbellek yüzünden H-4'ün eski değerini (230 saat) gösteriyor; düzeltmesi `claude/panel-onbellek` dalında (C-05).
+H-1, H-2 (belge kısmı), H-3 ve H-4 düzeltildi ve `main`'e alındı (2026-12-24). H-2'nin simülasyon kısmı X-03'te açık. Canlı panel H-4'ün doğru değerini (> 240 saat) gösteriyor (C-05).
 
 | No | Hata | Etki | Görev |
 |---|---|---|---|
@@ -49,7 +49,7 @@ H-1, H-2 (belge kısmı), H-3 ve H-4 düzeltildi ve `main`'e alındı (2026-12-2
 
 | Tarih | Araç | Değişiklik |
 |---|---|---|
-| 2026-12-24 | Claude | Panel, veri dosyaları değişince önbelleğini kendiliğinden boşaltıyor (C-05; dalda, birleştirme bekliyor) |
+| 2026-12-24 | Claude | Panel, veri dosyaları değişince önbelleğini kendiliğinden boşaltıyor (C-05) |
 | 2026-12-24 | Codex | Monte Carlo medyanı 240 saati aşan tekrarları da sayıyor (X-02) |
 | 2026-12-24 | Claude | README ve teknik raporda kapanma karşılaştırması, simüle edilmemiş iddia ve kaynakça düzeltildi, `main`'e birleştirildi |
 | 2026-12-24 | Claude | Ortak çalışma altyapısı `main`'e birleştirildi |

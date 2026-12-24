@@ -10,7 +10,7 @@ Kurallar: `AGENTS.md`. Durumlar: `Bekliyor` · `Devam ediyor` · `İncelemede` �
 
 | No | Görev | Durum | Dal | Bitti sayılması için |
 |---|---|---|---|---|
-| C-01 | Ortak çalışma altyapısı (bu dosyalar) | İncelemede | `claude/ortak-calisma-altyapisi` | Beş dosya `main`'de |
+| C-01 | Ortak çalışma altyapısı (bu dosyalar) | Tamamlandı | `claude/ortak-calisma-altyapisi` | Beş dosya `main`'de |
 | C-02 | README ve teknik raporda ilçe içi yol kapanma karşılaştırmasını düzelt: Kadıköy %3,0 değil **%3,8**, fark 2,5 değil **1,9 kat** (PROJECT_STATUS, H-1) | Bekliyor | – | Tüm geçişler düzeltildi, PDF yenilendi |
 | C-03 | "Dış yardım ve belediye ekibi birlikte bile yetmiyor" ifadesini kaldır ya da X-03 sonucuna bağla (H-2) | Bekliyor | – | Belgelerde simüle edilmemiş senaryo iddiası yok |
 | C-04 | Kaynakçayı düzelt: Korkmazyürek vd. adları ve başlığı, Geosciences künyesi (H-3) | Bekliyor | – | Künyeler DOI kaydıyla aynı |

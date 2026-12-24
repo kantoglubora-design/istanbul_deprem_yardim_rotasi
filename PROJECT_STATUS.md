@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Proje durumu
 
-Son güncelleme: 2026-12-24 (Claude), `main` = `b1ce9bd`. Kurallar: `AGENTS.md`, görevler: `TASKS.md`.
+Son güncelleme: 2026-12-24 (Claude). Kurallar: `AGENTS.md`, görevler: `TASKS.md`.
 
 ## Şu anki durum
 
@@ -46,5 +46,5 @@ Son güncelleme: 2026-12-24 (Claude), `main` = `b1ce9bd`. Kurallar: `AGENTS.md`,
 
 | Tarih | Araç | Değişiklik |
 |---|---|---|
-| 2026-12-24 | Claude | Ortak çalışma altyapısı (dalda, birleştirme bekliyor) |
+| 2026-12-24 | Claude | Ortak çalışma altyapısı `main`'e birleştirildi |
 | 2026-12-23 | Claude | Zeytinburnu uygulaması, yeni enkaz modeli, canlı panel bağlantısı, README görselleri |

@@ -1,0 +1,50 @@
+# PROJECT_STATUS.md — Proje durumu
+
+Son güncelleme: 2026-12-24 (Claude), `main` = `b1ce9bd`. Kurallar: `AGENTS.md`, görevler: `TASKS.md`.
+
+## Şu anki durum
+
+- 03–10 analizleri iki ilçe için de çalıştırıldı (2026-12-22/23). README, teknik rapor ve PDF yayında.
+- Panel yayında: https://istanbul-deprem.streamlit.app/ (`main` dalından güncellenir).
+- Otomatik test yok. Kod bağımsız olarak incelenmedi.
+
+## Ana sonuçlar
+
+Çok ağır hasarlı binalara ilk 72 saatte ulaşma; "en ağır hasarlı önce", 100 tekrar. Kaynak: `data/processed/<ilce>_dagitim_ozet.csv`.
+
+| Kapasite | Kadıköy | Zeytinburnu |
+|---|---|---|
+| Yalnız nöbetçi | %41 | %6 |
+| + izinli personel | %84 | %12 |
+| + 10 dış ekip, karayolu | %100 | %19 |
+| + 10 dış ekip, deniz | %100 | %26 |
+| izinli + belediye ekibi | – | %24 |
+
+| Ölçü | Kadıköy | Zeytinburnu |
+|---|---|---|
+| İlçe içi yol parçalarında ortalama kapanma olasılığı | %3,8 | %7,3 |
+| İndirilen tüm ağda ortalama kapanma olasılığı | %3,0 | %9,1 |
+| Analizdeki doğrulanmış toplanma alanı | 138 | 17 |
+
+## Bilinen hatalar
+
+| No | Hata | Etki | Görev |
+|---|---|---|---|
+| H-1 | Belgelerde "ilçe içi kapanma" için Kadıköy'ün tüm ağ değeri (%3,0) Zeytinburnu'nun ilçe içi değeriyle (%7,3) karşılaştırılmış | Fark 2,5 kat yazıyor, doğrusu 1,9 kat | C-02 |
+| H-2 | Belgeler dış yardım ile belediye ekibinin birlikte etkisi hakkında sonuç yazıyor; bu birleşim hiç simüle edilmedi | Dayanaksız iddia | C-03, X-03 |
+| H-3 | Teknik rapor kaynakçasında Korkmazyürek vd. (2025) için yazar adlarının baş harfleri ve başlık yanlış. Doğrusu: Burak Korkmazyürek, Sümeyye Kahraman, Erkan Polat, "Earthquake-Resilient Housing Setback Distances and Open Road Networks for Sustainable Urbanization: A Case Study in Elbistan (Türkiye)". Geosciences 14(11):312 künyesinde yazar ve başlık eksik: Petala ve Klimis, "Fragility of Highway Embankments Exposed to Permanent Deformations Due to Underlying Fault Rupture" | Hatalı künye (DOI'ler doğru) | C-04 |
+| H-4 | `src/09` tekrar medyanlarındaki sonsuzları atıyor. Zeytinburnu'nda 2.000 tekrarın 1.919'unda medyan sonsuz; raporlanan 230 saat yalnızca kalan 81 tekrardan geliyor. Doğrusu "> 240 saat" | Panelin Monte Carlo sekmesi yanıltıcı; %11,9'luk ana sonuç etkilenmiyor | X-02, C-05 |
+
+## Dikkat edilecekler
+
+- Zeytinburnu'nun 33 toplanma alanından 13'ü konumlandırılamadı, 3'ü doğrulanamadı. 17 alanla hesaplanan oranlarda bir alan yaklaşık %6 eder.
+- Zeytinburnu dağıtım Monte Carlo'su 2.000 tekrar: 700'ü ana rastgele akıştan, 1.300'ü beş ayrı akıştan (`akis` kolonu).
+- İstasyon başına ekip sayıları resmî değil, İstanbul toplamından tahmin.
+- Paralel koşularda sınır bellek: 05 ve 09 süreçleri yaklaşık 0,7–1,4 GB kullanıyor.
+
+## Son değişiklikler
+
+| Tarih | Araç | Değişiklik |
+|---|---|---|
+| 2026-12-24 | Claude | Ortak çalışma altyapısı (dalda, birleştirme bekliyor) |
+| 2026-12-23 | Claude | Zeytinburnu uygulaması, yeni enkaz modeli, canlı panel bağlantısı, README görselleri |

@@ -25,7 +25,7 @@ Kurallar: `AGENTS.md`. Durumlar: `Bekliyor` · `Devam ediyor` · `İncelemede` �
 | No | Görev | Durum | Dal | Bitti sayılması için |
 |---|---|---|---|---|
 | X-01 | Test altyapısı kur (`tests/`, pytest): kapanma olasılığı, enkaz yayılma, sıvılaşma ve ekip dağıtımı için küçük, hızlı testler | Bekliyor | – | Testler tek komutla geçiyor, komut AGENTS.md'de |
-| X-02 | `src/09` medyan ilk ulaşma hesabını düzelt: sonsuz değerler atılıyor (H-4) | Bekliyor | – | Sonsuz medyan doğru raporlanıyor, testi var, `05_yakinsama.csv` yenilendi |
+| X-02 | `src/09` medyan ilk ulaşma hesabını düzelt: sonsuz değerler atılıyor (H-4) | İncelemede | `codex/x-02-monte-carlo-medyan` | Sonsuz medyan doğru raporlanıyor, testi var, `05_yakinsama.csv` yenilendi |
 | X-03 | "Belediye ekibi + dış takviye" kapasite senaryosunu değerlendir (H-2) | Bekliyor | – | Senaryo çalıştırıldı ya da gerekçesiyle reddedildi |
 | X-04 | C-07 sonrası Zeytinburnu erişilebilirliğini yeniden hesapla | Engellendi (C-07) | – | 03 ve 09 çıktıları yenilendi |
 | X-05 | Bağımsız inceleme: enkaz yayılma modeli, sıvılaşma hesabı, `simule_et` | Bekliyor | – | Bulgular görev olarak yazıldı |
